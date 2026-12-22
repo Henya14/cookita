@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en" class="menu">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cookita</title>
+<link rel="stylesheet" href="../app.css">
+<script src="../app.js"></script>
+<style>
+  :root { --top: env(safe-area-inset-top, 0px); --low: env(safe-area-inset-bottom, 0px); } /* the notch and the home bar of a phone; 0 in a browser window */
+  body { margin: 0; background: #4FAEDB; font-family: Nunito, system-ui, sans-serif; color: #4A1B0C; }
+  html { overflow-y: scroll; }
+  svg { display: block; width: 100%; }
+  .stop { cursor: pointer; }
+  .stop:focus:not(:focus-visible) { outline: none; }
+  .locked { cursor: default; }
+  .dough { fill: #EDBE7C; } .crust { fill: #B8733A; } .chip { fill: #7A3E1D; }
+  .locked .dough { fill: #D9D3CB; } .locked .crust { fill: #A69D93; } .locked .chip { fill: #968D84; } .locked .icing { fill: #EEEBE6; } .locked .num { fill: #FFFFFF; stroke: #7D7168; } .locked .tag { fill: #E9E4DC; } .locked .name { fill: #7D7168; }
+  .no .cap { animation: no .35s; } @keyframes no { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-3px); } }
+  .new .cap { animation: pop .5s; } @keyframes pop { 40% { transform: scale(1.25); } 70% { transform: scale(.94); } }
+  #mama { pointer-events: none; }
+  #hint { position: fixed; z-index: 4; box-sizing: border-box; width: 220px; background: #FFF3D6; border: 4px solid #4A1B0C; border-radius: 18px; padding: 8px 10px; text-align: center; font-size: 15px; transform: translateY(-100%); pointer-events: none; transition: opacity .2s; }
+  #hint:empty { display: none; } #hint b { display: block; font-size: 17px; }
+  .cap { transition: transform .08s; } .stop:active .cap { transform: translateY(5px); }
+  .bob { animation: bob 2s ease-in-out infinite alternate; }
+  @keyframes bob { from { transform: translateY(calc(-1 * var(--lift))); } to { transform: translateY(var(--lift)); } }
+  .drift { animation: drift 60s linear infinite; }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
+  @media (prefers-reduced-motion: reduce) { .bob, .drift { animation: none; } }
+  text { font-weight: 800; text-anchor: middle; fill: #4A1B0C; }
+  .num { fill: #FFF3D6; stroke: #4A1B0C; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
+  #card { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(340px, 90vw); box-sizing: border-box;
+          background: #FFF3D6; border: 4px solid #4A1B0C; border-radius: 18px; padding: 12px; text-align: center; }
+  #card b { font-size: 19px; display: block; }
+  @keyframes wv { to { transform: translateX(100px); } }
+  @media (prefers-reduced-motion: no-preference) { .wv { animation: wv linear infinite; } }
+  #scene { position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; transition: clip-path .55s cubic-bezier(.6,0,.25,1); }
+  #scene[hidden] { display: none; }
+  .stage { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: min(112vw, 66.67vh); aspect-ratio: 2 / 3; }
+  .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); }
+  #scene h1 { position: absolute; top: calc(14px + var(--top)); left: 50%; transform: translateX(-50%); margin: 0; width: min(300px, calc(100% - 136px)); box-sizing: border-box; background: #FFF3D6;
+              border: 4px solid #4A1B0C; border-radius: 18px; padding: 10px; text-align: center; font-size: 20px; }
+  #scene h1 small { display: block; font-size: 13px; }
+  #back { position: absolute; top: calc(14px + var(--top)); left: 10px; width: 48px; height: 48px; border: 4px solid #4A1B0C; border-radius: 50%; background: #FFF3D6; color: #4A1B0C; font: 800 22px system-ui; cursor: pointer; }
+  .person { position: absolute; bottom: 3%; width: 33%; pointer-events: none; }
+  .person svg { display: block; width: 100%; max-width: none; overflow: visible; transform-origin: 50% 50%; /* the middle of the head */ transform: rotate(var(--tilt)); }
+  /* Each head rocks slowly from one side to the other around its middle. The two mirror each other. */
+  @keyframes rock { from { transform: rotate(-25deg); } to { transform: rotate(25deg); } }
+  @media (prefers-reduced-motion: no-preference) { .person svg { animation: rock 2s ease-in-out infinite alternate; } .person:last-child svg { animation-direction: alternate-reverse; } }
+  #play { position: absolute; bottom: calc(min(112vw, 66.67vh) * .235); left: 50%; translate: -50% 50%; width: clamp(88px, 27vw, 128px); aspect-ratio: 1; padding: 0; border: 6px solid #4A1B0C; border-radius: 50%;
+          background: #4CC35A; box-shadow: 0 8px 0 #4A1B0C; cursor: pointer; display: grid; place-items: center; }
+  #play:active { translate: -50% calc(50% + 6px); box-shadow: 0 2px 0 #4A1B0C; }
+  #play:focus-visible { outline: 5px solid #FFF3D6; outline-offset: 3px; }
+  #level { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border: 0; }
+  #back { z-index: 3; }
+  @media (prefers-reduced-motion: reduce) { #scene { transition: none; } }
+</style>
+<link rel="stylesheet" href="menu.css">
+<body>
+
+<svg id="map" role="img" aria-label="Island map with 17 dishes, start at the bottom"></svg>
+<div id="hint" role="status"></div>
+<div id="scene" role="dialog" aria-modal="true" aria-labelledby="dish" hidden></div>
+<main id="menu" aria-label="Cookita main menu">
+  <svg role="img" aria-label="Cookita: Mama rocks her head in the sunrise waves"></svg>
+  <div id="buttons"><button id="start" data-t>Play</button><button id="to-options" data-t>Options</button><button id="to-credits" data-t>Credits</button></div>
+  <section id="options" class="sheet" role="dialog" aria-modal="true" aria-labelledby="options-h" hidden><h2 id="options-h" data-t>Options</h2><button class="shut" aria-label="Close">✕</button>
+    <div id="langs" role="group" aria-labelledby="langs-h"><b id="langs-h" data-t>Language</b><button data-l="es" lang="es">Español</button><button data-l="en" lang="en">English</button><button data-l="de" lang="de">Deutsch</button></div>
+    <label><span data-t>Music</span> <output></output><input id="vol-music" type="range" min="0" max="100" step="5"></label>
+    <label><span data-t>Sound effects</span> <output></output><input id="vol-fx" type="range" min="0" max="100" step="5"></label></section>
+  <section id="credits" class="sheet" role="dialog" aria-modal="true" aria-labelledby="credits-h" hidden><h2 id="credits-h" data-t>Credits</h2><button class="shut" aria-label="Close">✕</button><div class="roll" tabindex="0" role="region" aria-label="Credits list"></div></section>
+</main>
+<div id="black"></div>
+<script src="../board/lang.js"></script>
+<script src="../board/words.js"></script>
+<script src="../board/levels.js"></script>
+<script>
+const SKIP_MENU = new URLSearchParams(location.search).has('map'); // read before the map's script clears the address
+// --- copy of ../backgrounds/bg.js (change it there) ---
+// Cookita place backgrounds: one hand-drawn postcard per dish, drawn in code on a 360x540 canvas (same size as the moves).
+// Flat colour, cocoa outlines, a steady wobble, gentle motion. Poke anything and it hops.
+// Use: const scene=Backgrounds.make(n); scene.draw(ctx,dt); scene.poke(x,y);   n = stop on the map, 1..17
+(()=>{
+const W=360,H=540,L='#4A1B0C',TAU=Math.PI*2,CREAM='#FFF3D6',SAND='#FFD98A';
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+let c,t=0,hop={},hits=[],bits=[],seed=1;
+
+// ---------- hand-drawn shapes ----------
+const wob=(i,a=1.6)=>Math.sin(i*12.9898+seed*4.1)*a;              // same wobble every frame. Never seed it with a position: moving shapes would jitter
+function path(p,close=true){const n=p.length;c.beginPath();
+ if(!close){c.moveTo(...p[0]);for(let i=1;i<n;i++)c.lineTo(...p[i]);return}
+ const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];c.moveTo(...m(p[n-1],p[0]));
+ for(let i=0;i<n;i++)c.quadraticCurveTo(...p[i],...m(p[i],p[(i+1)%n]));c.closePath()}
+function paint(f,w){if(f){c.fillStyle=f;c.fill()}if(w){c.lineWidth=w;c.strokeStyle=L;c.lineJoin=c.lineCap='round';c.stroke()}}
+function ell(x,y,a,b,f,w=4){const n=14,p=[];for(let i=0;i<n;i++){const q=i/n*TAU,k=w?wob(i,Math.min(1.6,a*.08)):0;p.push([x+Math.cos(q)*(a+k)*1.02,y+Math.sin(q)*(b+k)*1.02])}path(p);paint(f,w)}
+// straight-edged shape with a slightly bent line between the corners
+function poly(pts,f,w=4){c.beginPath();pts.forEach((q,i)=>{if(!i)return c.moveTo(...q);const a=pts[i-1];c.quadraticCurveTo((a[0]+q[0])/2+wob(i*3+1),(a[1]+q[1])/2+wob(i*3+2),...q)});const a=pts[pts.length-1],q=pts[0];c.quadraticCurveTo((a[0]+q[0])/2+wob(9),(a[1]+q[1])/2+wob(5),...q);c.closePath();paint(f,w)}
+const rect=(x,y,w,h,f,l=4)=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],f,l);
+const line=(p,col,w)=>{path(p,false);c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.stroke()};
+const curve=(x0,y0,mx,my,x1,y1,col=L,w=4)=>{c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(mx,my,x1,y1);c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.stroke()};
+function star(x,y,r,f,w=3,rot=0){c.beginPath();for(let i=0;i<10;i++){const q=i*Math.PI/5-Math.PI/2+rot,k=i%2?r*.48:r;c.lineTo(x+Math.cos(q)*k,y+Math.sin(q)*k)}c.closePath();paint(f,w)}
+function spark(x,y,r,col='#FFFFFF'){c.beginPath();c.moveTo(x,y-r);c.quadraticCurveTo(x,y,x+r,y);c.quadraticCurveTo(x,y,x,y+r);c.quadraticCurveTo(x,y,x-r,y);c.quadraticCurveTo(x,y,x,y-r);c.fillStyle=col;c.fill()}
+
+// ---------- poke ----------
+// Everything pokeable registers a circle; hop[id] counts down from 1 after a tap.
+function thing(id,x,y,r,col,draw){hits.push({id,x,y,r,col});const h=hop[id]||0,s=Math.sin((1-h)*18)*h;c.save();c.translate(x,y+r*.6);c.rotate(s*.09);c.scale(1+s*.12,1-s*.12);c.translate(-x,-y-r*.6-Math.abs(s)*14);draw();c.restore()}
+function burst(x,y,col,n=12){if(calm.matches)n=4;for(let i=0;i<n&&bits.length<90;i++){const a=i/n*TAU,v=60+Math.random()*120;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-70,l:1,col:i%3?col:CREAM,k:i%2})}}
+
+// ---------- sky, light and magic ----------
+function sky(cols,h=330){cols.forEach((col,i)=>{const y=i*h/cols.length;c.beginPath();c.moveTo(-5,y);for(let x=0;x<=W+30;x+=30)c.lineTo(x,y+(i?Math.sin(x*.03+i*2)*7:0));c.lineTo(W+5,h+40);c.lineTo(-5,h+40);c.closePath();c.fillStyle=col;c.fill()})}
+function rays(x,y,col,n=14){c.save();c.translate(x,y);c.rotate(t*.07);c.fillStyle=col;for(let i=0;i<n;i++){c.rotate(TAU/n);c.beginPath();c.moveTo(0,0);c.lineTo(520,-46);c.lineTo(520,46);c.closePath();c.fill()}c.restore()}
+function glow(x,y,r,col){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,220,140,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+function sun(x,y,r,col='#FFD166'){rays(x,y,'rgba(255,243,214,.17)');glow(x,y,r*2.6,'rgba(255,236,170,.8)');thing('sun',x,y,r,col,()=>{ell(x,y,r,r,col);curve(x-r*.45,y-r*.1,x-r*.3,y-r*.3,x-r*.15,y-r*.1,L,3);curve(x+r*.15,y-r*.1,x+r*.3,y-r*.3,x+r*.45,y-r*.1,L,3);curve(x-r*.28,y+r*.28,x,y+r*.55,x+r*.28,y+r*.28,L,3)})}
+function moon(x,y,r){glow(x,y,r*3,'rgba(255,243,214,.55)');thing('moon',x,y,r,CREAM,()=>{ell(x,y,r,r,CREAM);curve(x-r*.4,y,x-r*.25,y+r*.2,x-r*.1,y,L,3);curve(x+r*.1,y,x+r*.25,y+r*.2,x+r*.4,y,L,3);curve(x-r*.2,y+r*.4,x,y+r*.55,x+r*.2,y+r*.4,L,3)})}
+function stars(n,y1){for(let i=0;i<n;i++){const x=(i*97+31)%W,y=(i*53+17)%y1,k=.5+.5*Math.sin(t*1.7+i*2.1);spark(x,y,2+k*4,CREAM)}}
+function cloud(x,y,s,id,col=CREAM){const dx=((x+t*5*s+80)%(W+160))-80;thing(id,dx,y,30*s,'#FFFFFF',()=>{c.save();c.translate(dx,y);c.scale(s,s);poly0([[-36,8],[-34,-6],[-18,-8],[-12,-22],[8,-24],[18,-10],[34,-9],[38,8]],col);c.restore()})}
+const poly0=(p,f,w=4)=>{path(p);paint(f,w)};
+
+// ---------- land and sea ----------
+function hill(y,amp,col,ph=0,w=4){const p=[[-20,H]];for(let x=-20;x<=W+20;x+=40)p.push([x,y+Math.sin(x*.021+ph)*amp]);p.push([W+20,H]);poly(p,col,w)}
+function peak(x,y,w,h,col){poly([[x-w,y],[x-w*.12,y-h],[x+w*.12,y-h*.97],[x+w,y]],col);poly([[x-w*.42,y-h*.66],[x-w*.12,y-h],[x+w*.12,y-h*.97],[x+w*.42,y-h*.67],[x+w*.18,y-h*.55],[x,y-h*.68],[x-w*.2,y-h*.54]],CREAM)}
+function sea(y,h,cols){rect(-10,y,W+20,h,cols[0]);for(let r=0;r<3;r++){const yy=y+12+r*(h-18)/3,p=[];const dx=calm.matches?0:Math.sin(t*.8+r*2)*14;for(let x=-40;x<=W+40;x+=20)p.push([x+dx,yy+((x/20+r)%2?5:-3)]);c.beginPath();c.moveTo(...p[0]);for(let i=1;i<p.length-1;i++)c.quadraticCurveTo(...p[i],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);c.strokeStyle=cols[1];c.lineWidth=6;c.lineCap='round';c.stroke()}
+ for(let i=0;i<7;i++){const k=Math.sin(t*2+i*1.9);if(k>.3)spark((i*67+20)%W,y+10+(i*29)%(h-14),k*7)}}
+function foam(y){const p=[];for(let x=-20;x<=W+20;x+=30)p.push([x,y+Math.sin(x*.05+t*1.1)*5]);line(p,CREAM,9)}
+function leaf(x,y,len,ang,col){c.save();c.translate(x,y);c.rotate(ang+(calm.matches?0:Math.sin(t*1.2+x*.05)*.05));poly0([[0,0],[len*.3,-len*.24],[len*.75,-len*.2],[len,0],[len*.72,len*.2],[len*.3,len*.22]],col);curve(4,0,len*.5,-4,len*.85,0,L,2);c.restore()}
+function palm(x,y,h,id,lean=1){thing(id,x+lean*h*.2,y-h,h*.42,'#7BB34A',()=>{const tx=x+lean*h*.22,ty=y-h;curve(x,y,x-lean*6,y-h*.6,tx,ty,L,h*.13+7);curve(x,y,x-lean*6,y-h*.6,tx,ty,'#B8643C',h*.13);
+ [-2.75,-2.05,-1.1,-.35,.35,2.75].forEach((a,i)=>leaf(tx,ty,h*.52,a,i%2?'#7BB34A':'#5B9C3E'));ell(tx-6,ty+7,7,7,'#8A4B2F',3);ell(tx+7,ty+9,7,7,'#8A4B2F',3)})}
+function tree(x,y,r,id,col='#5B9C3E'){thing(id,x,y-r*1.3,r,col,()=>{rect(x-r*.16,y-r*.8,r*.32,r*.8,'#8A4B2F');ell(x-r*.5,y-r,r*.6,r*.55,col);ell(x+r*.5,y-r,r*.6,r*.55,col);ell(x,y-r*1.45,r*.8,r*.7,col);curve(x-r*.4,y-r*1.7,x-r*.15,y-r*1.95,x+r*.15,y-r*1.9,'rgba(255,243,214,.8)',3)})}
+function bush(x,y,r,id,col,flower){thing(id,x,y-r*.5,r,flower||col,()=>{ell(x-r*.6,y-r*.3,r*.55,r*.45,col);ell(x+r*.6,y-r*.3,r*.55,r*.45,col);ell(x,y-r*.6,r*.7,r*.6,col);if(flower)[[-.6,-.45],[.05,-.85],[.55,-.35]].forEach(([a,b])=>{ell(x+a*r,y+b*r,r*.17,r*.17,flower,2.5);ell(x+a*r,y+b*r,r*.05,r*.05,CREAM,0)})})}
+
+// ---------- town ----------
+function win(x,y,w,h,lit){if(lit)glow(x+w/2,y+h/2,w*1.8,'rgba(255,209,102,.7)');rect(x,y,w,h,lit?'#FFD166':'#8EC5E8',3);line([[x+w/2,y],[x+w/2,y+h]],L,2.5)}
+function house(x,y,w,h,col,roof,id,lit){thing(id,x+w/2,y-h/2,Math.min(w,h)*.6,col,()=>{rect(x+w*.68,y-h-w*.34,w*.13,w*.22,'#B8643C',3);rect(x,y-h,w,h,col);poly([[x-7,y-h+2],[x+w/2,y-h-w*.34],[x+w+7,y-h+2]],roof);win(x+w*.12,y-h*.78,w*.26,h*.27,lit);win(x+w*.62,y-h*.78,w*.26,h*.27,lit);poly([[x+w*.38,y],[x+w*.38,y-h*.3],[x+w*.5,y-h*.4],[x+w*.62,y-h*.3],[x+w*.62,y]],'#8A4B2F',3)});
+ if(!calm.matches)for(let i=0;i<3;i++){const k=(t*.25+i/3+x*.01)%1;c.globalAlpha=1-k;ell(x+w*.745+Math.sin(k*6+x)*7,y-h-w*.4-k*46,4+k*8,4+k*7,CREAM,2);c.globalAlpha=1}}
+function awning(x,y,w,a,b){const n=Math.max(3,Math.round(w/28)),s=w/n;for(let i=0;i<n;i++)poly([[x+i*s,y],[x+(i+1)*s,y],[x+(i+1)*s,y+24],[x+(i+.5)*s,y+34],[x+i*s,y+24]],i%2?b:a,3)}
+function stall(x,y,w,a,b,goods,id){thing(id,x+w/2,y-50,w*.4,goods,()=>{rect(x+6,y-88,7,88,'#8A4B2F',3);rect(x+w-13,y-88,7,88,'#8A4B2F',3);awning(x-4,y-104,w+8,a,b);rect(x,y-36,w,36,'#B8643C');for(let i=0;i<Math.floor(w/17);i++)ell(x+12+i*16,y-40-(i%2)*5,9,9,goods,3)})}
+function lamps(y,sag,n,id){curve(-10,y,W/2,y+sag*2,W+10,y,L,3);for(let i=0;i<n;i++){const k=(i+.5)/n,x=-10+k*(W+20),yy=y+sag*4*k*(1-k)+11,col=['#FFD166','#F46036','#7BD3C0','#F7A1B5'][i%4],p=.7+.3*Math.sin(t*3+i*1.7);glow(x,yy,22*p,'rgba(255,220,130,.75)');thing(id+i,x,yy,11,col,()=>ell(x,yy,7,9,col,3))}}
+function bunting(y,sag,n){curve(-10,y,W/2,y+sag*2,W+10,y,L,3);for(let i=0;i<n;i++){const k=(i+.5)/n,x=-10+k*(W+20),yy=y+sag*4*k*(1-k),s=calm.matches?0:Math.sin(t*2+i)*4;poly([[x-11,yy],[x+11,yy],[x+s,yy+24]],['#F46036','#FFD166','#5B9C3E','#D9487D','#8EC5E8'][i%5],3)}}
+
+// ---------- little things ----------
+function boat(x,y,s,col,id,sail){const b=calm.matches?0:Math.sin(t*1.4+x)*3;thing(id,x,y,28*s,col,()=>{c.save();c.translate(x,y+b);c.scale(s,s);if(sail){line([[0,0],[0,-52]],L,4);poly([[3,-50],[30,-10],[3,-10]],CREAM);poly([[-3,-42],[-22,-10],[-3,-10]],col)}poly([[-34,-6],[34,-6],[20,12],[-22,12]],col);line([[-26,2],[26,2]],CREAM,4);c.restore()})}
+// One outline round tail, body and head (stroke first, fill over it), and a wing that turns but never flattens.
+// Every bird flies across. It rises while the wing beats down and sinks while the wing comes back up.
+function bird(x,y,id,col){const p=t*12+x,xx=(x+40+t*85)%(W+80)-40,yy=y+Math.sin(p)*7;thing(id,xx,yy,16,col,()=>{
+ const body=()=>{c.beginPath();c.moveTo(xx-11,yy-3);c.lineTo(xx-25,yy-8);c.lineTo(xx-22,yy+5);c.closePath()},trunk=()=>{c.beginPath();c.ellipse(xx,yy,15,10,0,0,TAU)},head=()=>{c.beginPath();c.arc(xx+11,yy-7,8.5,0,TAU)};
+ for(const p of[body,trunk,head]){p();paint(null,7)}for(const p of[body,trunk,head]){p();paint(col,0)}
+ poly([[xx+19,yy-9],[xx+29,yy-6],[xx+19,yy-3]],'#FFB627',2.5);c.beginPath();c.arc(xx+13,yy-9,2.2,0,TAU);paint(L,0);
+ c.save();c.translate(xx+2,yy-1);c.rotate(.15+Math.sin(p)*.7);c.beginPath();c.ellipse(-10,0,11,5.5,0,0,TAU);paint(col===CREAM?'#8EC5E8':col,3);c.restore()})}
+function fruit(x,y,r,col,id){thing(id,x,y,r+4,col,()=>{ell(x,y,r,r*1.05,col,3);leaf(x,y-r,r*1.1,-.7,'#5B9C3E');ell(x-r*.35,y-r*.35,r*.16,r*.24,'rgba(255,255,255,.8)',0)})}
+function float(kind,n,y0,y1,col){if(calm.matches)return;for(let i=0;i<n;i++){const k=(t*(kind==='bubble'?.09:.05)+i*.137)%1,x=((i*83+29)%W)+Math.sin(t*.9+i*2.4)*18;
+ if(kind==='fire'){const yy=y0+((i*47)%(y1-y0))+Math.sin(t*.7+i)*14,a=.5+.5*Math.sin(t*3+i*1.3);glow(x,yy,13,'rgba(255,240,130,'+a.toFixed(2)+')');ell(x,yy,2.5,2.5,'#FFF7A8',0)}
+ else if(kind==='leaf'){c.save();c.translate(x,y0+k*(y1-y0));c.rotate(t+i);ell(0,0,7,3.5,col,2);c.restore()}
+ else if(kind==='confetti'){c.save();c.translate(x,y0+k*(y1-y0));c.rotate(t*2+i);c.fillStyle=['#F46036','#FFD166','#D9487D','#7BD3C0'][i%4];c.fillRect(-4,-2,8,5);c.restore()}
+ else if(kind==='bubble'){const yy=y1-k*(y1-y0);c.globalAlpha=1-k;ell(x,yy,5+i%3*2,5+i%3*2,'rgba(255,255,255,.35)',2);spark(x-2,yy-2,3);c.globalAlpha=1}
+ else {const a=Math.sin(t*2+i*2.7);if(a>0)spark(x,y0+((i*61)%(y1-y0)),a*7,col)}}}
+function steam(x,y,n=3){for(let i=0;i<n;i++){const k=((calm.matches?0:t*.35)+i/n)%1;c.globalAlpha=.8*(1-k);ell(x+Math.sin(k*7+i)*9,y-k*55,6+k*9,6+k*8,CREAM,2);c.globalAlpha=1}}
+function pot(x,y,col,id){thing(id,x,y-14,26,col,()=>{rect(x-24,y-30,48,30,col);ell(x,y-30,26,7,'#8A4B2F',3)});steam(x,y-38)}
+function balloon(x,y,col,id){const s=calm.matches?0:Math.sin(t+x)*5;curve(x+s,y+19,x-s,y+40,x,y+70,L,2);thing(id,x+s,y,18,col,()=>{ell(x+s,y,15,19,col);poly([[x+s-4,y+18],[x+s+4,y+18],[x+s,y+25]],col,2.5);ell(x+s-5,y-7,3,5,'rgba(255,255,255,.8)',0)})}
+function sign(x,y,label,id){thing(id,x,y,30,CREAM,()=>{c.font='800 15px Nunito,system-ui,sans-serif';const w=c.measureText(label).width+26;line([[x-w/3,y-26],[x-w/3,y-12]],L,3);line([[x+w/3,y-26],[x+w/3,y-12]],L,3);rect(x-w/2,y-13,w,26,CREAM,3.5);c.fillStyle=L;c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,y+1);c.textBaseline='alphabetic'})}
+
+// ---------- the calm lower half, where the cooking happens ----------
+function counter(top,a,b){ // wooden edge, then a quiet cloth: the food has to stand out against it
+ rect(-10,top,W+20,22,'#B8643C');for(let x=20;x<W;x+=90)curve(x,top+11,x+22,top+7,x+44,top+12,'#8A4B2F',3);
+ rect(-10,top+22,W+20,H-top,a,4);c.save();c.globalAlpha=.55;for(let y=top+46,r=0;y<H+20;y+=42,r++)for(let x=(r%2)*30+10;x<W+20;x+=60)ell(x,y,7,7,b,0);c.restore()}
+
+// ---------- the 17 corners ----------
+const BEACH=['#4FC3D9','#C9F1F2'];
+const S=[
+// 1 Piña colada: beach bar at sunset
+{name:'Piña colada',place:'Beach bar at sunset',draw(){sky(['#F46036','#FF7F2A','#FF9F1C','#FFB84D']);sun(246,150,42);cloud(60,70,.9,'c1','#FFD9A8');sea(204,64,['#D9487D','#FF9A5A']);hill(262,6,SAND,1);palm(20,300,170,'p1');palm(346,296,135,'p2',-1);
+ rect(92,208,8,96,'#8A4B2F');rect(262,208,8,96,'#8A4B2F');poly([[68,214],[110,166],[250,166],[292,214]],'#E8B04B');for(let x=80;x<290;x+=22)line([[x,212],[x+9,182]],L,2.5);rect(84,276,194,34,'#B8643C');
+ for(let i=0;i<4;i++){const x=122+i*40;fruit(x,238+(i%2)*4,11,'#FFB627','f'+i)}bird(40,110,'b',CREAM);float('spark',12,20,250,CREAM);counter(316,'#FFE0C2','#FF9F1C')}},
+// 2 Limonada: juice kiosk at midday
+{name:'Limonada',place:'Juice kiosk on the sand',draw(){sky(['#5FC8EC','#86D8F0','#B5E9F2','#DDF5EE']);sun(62,78,34);cloud(170,60,1,'c1');cloud(10,130,.7,'c2');sea(188,70,BEACH);boat(68,212,.8,'#F46036','bt',true);foam(258);hill(266,5,SAND,2);palm(342,306,190,'p1',-1);
+ rect(128,190,8,112,'#8A4B2F');rect(268,190,8,112,'#8A4B2F');awning(112,176,180,'#5B9C3E',CREAM);rect(122,262,160,44,'#FFD166');sign(202,284,'JUGOS','s');for(let i=0;i<5;i++)fruit(144+i*29,250,11,i%2?'#A9D64B':'#FFE14D','f'+i);float('bubble',9,120,310);bush(40,306,26,'bu','#5B9C3E','#F46036');counter(316,'#D8F2E4','#A9D64B')}},
+// 3 Bolón de verde: a garden yard in the morning
+{name:'Bolón de verde',place:'Garden yard in the morning',draw(){sky(['#FFC36B','#FFD98A','#FFEBB0','#FFF3D6']);sun(286,108,36);cloud(40,60,.8,'c1');hill(204,20,'#9FD46A',0);house(96,256,90,70,'#7BD3C0','#D9487D','h1');house(218,262,72,58,'#FFB84D','#8A4B2F','h2');hill(262,6,'#C98A4B',3);
+ [[34,300,1],[334,300,-1]].forEach(([x,y,d],j)=>thing('ban'+j,x,y-90,44,'#FFE14D',()=>{rect(x-7,y-110,14,110,'#9FB85A');[-2.7,-2.1,-1.5,-.9,-.3].forEach((a,i)=>leaf(x,y-108,70,a*1+0,i%2?'#5B9C3E':'#7BB34A'));for(let i=0;i<4;i++)curve(x+d*(4+i*6),y-96,x+d*(20+i*7),y-78,x+d*(8+i*8),y-66,'#8CBF3F',9)}));
+ bird(170,184,'b','#F46036');bird(30,90,'b2','#4A3B76');bush(120,308,22,'bu1','#5B9C3E','#FFD166');bush(248,310,26,'bu2','#5B9C3E','#F7A1B5');float('leaf',8,30,300,'#7BB34A');counter(316,'#E9F4CE','#9FD46A')}},
+// 4 Arepa: a yellow street with a griddle
+{name:'Arepa',place:'Yellow street with a griddle',draw(){sky(['#6FCBE6','#9CDDEB','#C9EEEA','#FFF3D6']);sun(184,66,28);cloud(20,70,.8,'c1');hill(196,14,'#9FD46A',2);house(-4,268,104,104,'#FFD166','#D62828','h1');house(108,268,92,84,'#7BD3C0','#8A4B2F','h2');house(208,268,78,116,'#F7A1B5','#4A3B76','h3');house(294,268,82,92,'#FF9F1C','#D62828','h4');
+ rect(-10,266,W+20,56,'#E8C58F');for(let x=10;x<W;x+=52)curve(x,292,x+14,286,x+28,292,'#C99F66',3);bunting(128,16,11);
+ thing('griddle',270,292,34,'#FFB627',()=>{rect(240,286,60,22,'#8A4B4F');ell(270,286,34,8,'#4A3B76',3);ell(258,283,11,5,CREAM,2.5);ell(283,284,11,5,'#FFD98A',2.5)});steam(270,270,4);bush(30,314,22,'bu','#5B9C3E','#FFD166');counter(316,'#FFEFB8','#FFB627')}},
+// 5 Alfajores: a pink sweet shop
+{name:'Alfajores',place:'Pink sweet shop',draw(){sky(['#F7A1B5','#FFC0C4','#FFD9CF','#FFF3D6']);rays(180,200,'rgba(255,255,255,.18)',18);cloud(40,52,.8,'c1');cloud(250,82,.6,'c2');
+ house(-30,286,82,108,'#FFD166','#B8643C','h1');house(318,286,82,96,'#7BD3C0','#B8643C','h2');rect(62,128,236,166,'#FFA6B8');poly([[52,132],[180,74],[308,132]],'#D9487D');sign(180,146,'DULCES','s');awning(58,164,244,'#D9487D',CREAM);rect(84,204,192,72,'#FFE9B8');
+ for(let i=0;i<4;i++){const x=108+i*48;thing('j'+i,x,248,18,'#FFD166',()=>{rect(x-16,228,32,40,'rgba(255,255,255,.55)',3);for(let k=0;k<3;k++)ell(x,262-k*11,12,5,k%2?CREAM:'#C98A4B',2.5);rect(x-12,218,24,10,'#D62828',3)})}
+ hill(292,3,'#E8C58F',1);bush(36,314,22,'b1','#5B9C3E','#F46036');bush(326,314,22,'b2','#5B9C3E','#FFD166');float('spark',16,30,300,CREAM);counter(316,'#FFE4E6','#F7A1B5')}},
+// 6 Empanadas: mountain market
+{name:'Empanadas',place:'Mountain market',draw(){sky(['#5FB8E8','#8ACDEE','#B8E2F0','#E5F4EC']);sun(58,62,28);cloud(130,48,.9,'c1');peak(74,238,118,150,'#8C86B8');peak(286,240,132,182,'#7A74A8');peak(180,246,96,112,'#A39CC8');hill(226,14,'#8CC66A',1);cloud(40,170,.7,'c2');hill(262,8,'#C9A26B',4);
+ stall(18,298,100,'#D62828',CREAM,'#FFB627','s1');stall(136,286,90,'#4A3B76','#FFD166','#D9487D','s2');stall(244,300,100,'#5B9C3E',CREAM,'#F46036','s3');bunting(112,18,12);pot(128,314,'#8A4B4F','pot');bird(100,100,'b','#4A1B0C');float('spark',8,30,200,CREAM);counter(316,'#FFF0CE','#D62828')}},
+// 7 Maito: jungle river
+{name:'Maito',place:'Jungle river',draw(){sky(['#1F6B5C','#2E8A66','#57AE6E','#A8D88B']);rays(200,10,'rgba(255,243,176,.12)',20);for(let i=0;i<7;i++)tree(i*62+4,226+(i%2)*14,34,'t'+i,i%2?'#2F7A45':'#3D8F4A');sea(230,72,['#3FB5A8','#BFF0DC']);hill(294,6,'#5B9C3E',0);
+ boat(206,262,1,'#B8643C','bt');for(let i=0;i<4;i++){leaf(-12,60+i*62,96-i*6,-.25+i*.22,i%2?'#3D8F4A':'#5FAE45');leaf(372,40+i*66,100-i*7,Math.PI+.3-i*.2,i%2?'#5FAE45':'#3D8F4A')}
+ curve(60,-5,88,80,70,150,'#24512F',5);curve(296,-5,268,60,290,112,'#24512F',5);bird(92,128,'b','#D62828');bush(46,314,30,'bu1','#2F7A45','#D9487D');bush(318,314,34,'bu2','#3D8F4A','#FFD166');float('fire',16,40,290);counter(316,'#DCEFC4','#5B9C3E')}},
+// 8 Ceviche: beach stand
+{name:'Ceviche',place:'Beach stand',draw(){sky(['#48BCE8','#7AD0EE','#ADE4F0','#DCF5EE']);sun(292,70,34);cloud(20,56,1,'c1');cloud(150,116,.7,'c2');sea(172,96,BEACH);boat(264,210,.7,'#D62828','bt1',true);boat(318,240,.55,'#4A3B76','bt2');foam(266);hill(276,6,SAND,0);palm(24,308,196,'p1');
+ stall(128,304,142,'#1F8FB0',CREAM,'#A9D64B','s');sign(199,246,'CEVICHE','sg');bird(60,90,'b1',CREAM);bird(200,66,'b2',CREAM);thing('star',320,296,14,'#F46036',()=>star(320,296,14,'#F46036'));float('spark',8,180,260,CREAM);counter(316,'#D6F1F4','#4FC3D9')}},
+// 9 Açaí: jungle clearing
+{name:'Açaí',place:'Jungle clearing with purple berries',draw(){sky(['#7BD3C0','#A5E3C8','#CDEFC8','#F0F8CC']);sun(180,112,38);hill(208,18,'#6FBF62',2);for(let i=0;i<6;i++)tree(i*72-4,252+(i%2)*10,30,'t'+i,i%2?'#3D8F4A':'#5B9C3E');hill(264,8,'#8CC66A',0);
+ [[30,1],[330,-1]].forEach(([x,d],j)=>{curve(x,316,x-d*4,200,x+d*14,104,L,18);curve(x,316,x-d*4,200,x+d*14,104,'#9FB85A',11);[-2.8,-2.1,-1.2,-.3,.3].forEach((a,i)=>leaf(x+d*14,104,82,a,i%2?'#3D8F4A':'#5FAE45'));
+  thing('bunch'+j,x+d*26,146,24,'#7B3FA0',()=>{for(let i=0;i<13;i++)ell(x+d*(20+(i%3)*9),122+Math.floor(i/3)*11+(i%2)*3,6,6,i%2?'#4A3B76':'#7B3FA0',2.5)})});
+ bird(112,158,'b1','#FFB627');bird(230,90,'b2','#D9487D');bush(96,310,24,'bu1','#5B9C3E','#7B3FA0');bush(268,312,28,'bu2','#3D8F4A','#F7A1B5');float('leaf',10,20,300,'#5FAE45');float('spark',8,30,260,CREAM);counter(316,'#EBDDF2','#7B3FA0')}},
+// 10 Colada morada: mountain town at dusk
+{name:'Colada morada',place:'Mountain town at dusk',draw(){sky(['#4A3B76','#7B3FA0','#C25587','#FF9A6A']);stars(18,110);moon(298,66,24);peak(92,236,130,140,'#5A4A86');peak(268,240,140,160,'#4E3F7A');hill(238,12,'#8A5A8F',0);house(8,282,66,62,'#F46036','#4A3B76','h1',true);house(84,272,58,52,'#FFD166','#8A4B2F','h2',true);house(236,280,62,58,'#7BD3C0','#8A4B4F','h3',true);house(304,274,58,66,'#F7A1B5','#4A3B76','h4',true);
+ hill(286,4,'#B07A6A',2);bunting(150,14,12);pot(178,312,'#4A3B76','pot');fruit(142,304,9,'#7B3FA0','f1');fruit(214,304,9,'#D9487D','f2');float('spark',10,20,200,'#FFE599');counter(316,'#F1DBEA','#7B3FA0')}},
+// 11 Brigadeiro: a party in the square
+{name:'Brigadeiro',place:'Party evening in town',draw(){sky(['#D9487D','#F46036','#FF7F2A','#FFB84D']);rays(180,150,'rgba(255,243,214,.2)',20);house(-10,284,84,96,'#4A3B76','#D62828','h1',true);house(84,284,74,70,'#7BD3C0','#8A4B2F','h2',true);house(202,284,80,82,'#FFD166','#D9487D','h3',true);house(290,284,82,104,'#8EC5E8','#4A3B76','h4',true);
+ hill(286,3,'#E8B57A',0);bunting(34,22,12);[[40,104,'#FFD166'],[72,86,'#7BD3C0'],[292,92,'#F7A1B5'],[322,116,'#4A3B76'],[180,104,'#D62828']].forEach((b,i)=>balloon(...b,'ba'+i));
+ thing('table',180,292,30,'#8A4B2F',()=>{ell(180,296,54,10,CREAM);for(let i=0;i<5;i++){ell(148+i*16,286,8,8,'#6B3420',2.5);spark(146+i*16,283,3)}});float('confetti',26,0,310);counter(316,'#FFE7C9','#D9487D')}},
+// 12 Encebollado: fishing beach early in the morning
+{name:'Encebollado',place:'Fishing beach at sunrise',draw(){sky(['#F46036','#FF7F2A','#FFB627','#FFE599']);sun(180,186,48);cloud(30,70,.9,'c1','#FFD9A8');cloud(230,112,.6,'c2','#FFD9A8');sea(196,74,['#3D8FB0','#FFD166']);boat(70,218,.6,'#4A3B76','bt1',true);boat(298,230,.75,'#D62828','bt2');foam(268);hill(278,6,'#F0C27A',3);
+ boat(262,296,1.5,'#1F8FB0','bt3');thing('net',62,276,34,'#8A4B2F',()=>{rect(24,232,6,80,'#8A4B2F',3);rect(96,232,6,80,'#8A4B2F',3);for(let i=0;i<4;i++){curve(30,240+i*14,63,254+i*14,96,240+i*14,L,2);line([[36+i*18,242],[36+i*18,296]],L,2)}for(let i=0;i<3;i++)ell(46+i*18,262+(i%2)*14,9,5,'#8EC5E8',2.5)});
+ pot(150,314,'#D62828','pot');bird(40,110,'b1',CREAM);bird(250,70,'b2',CREAM);bird(330,140,'b3',CREAM);counter(316,'#FFE9C4','#F46036')}},
+// 13 Pão de queijo: night bakery
+{name:'Pão de queijo',place:'Night bakery',draw(){sky(['#1D2440','#2C3564','#3D5A80','#6D6A9E']);stars(30,190);moon(54,66,27);house(-28,284,86,82,'#4A5A8A','#2A1B45','h1');house(306,284,86,96,'#5A4A86','#2A1B45','h2',true);
+ rect(58,146,246,146,'#B8643C');for(let i=0;i<14;i++)rect(68+(i*53)%214,154+(i%5)*27,20,9,'#8A4B2F',0);poly([[46,150],[181,86],[316,150]],'#8A4B4F');sign(181,160,'PANADERÍA','s');glow(181,232,130,'rgba(255,209,102,.75)');rect(88,188,128,82,'#FFD166');line([[88,216],[216,216]],L,3);
+ for(let r=0;r<2;r++)for(let i=0;i<4;i++){const x=106+i*31,y=205+r*44;thing('bun'+r+i,x,y,13,'#FFB627',()=>{ell(x,y,13,10,'#FFB84D',3);curve(x-6,y-4,x,y-8,x+5,y-5,CREAM,2.5)})}
+ poly([[236,292],[236,214],[260,194],[284,214],[284,292]],'#8A4B2F');ell(274,248,3,3,'#FFD166',2);steam(96,128,3);hill(290,3,'#57508A',0);bird(330,180,'b','#A39CC8');float('spark',8,20,180,'#FFE599');float('fire',7,230,300);counter(316,'#D8D4EE','#57508A')}},
+// 14 Coxinha: night festival in the square
+{name:'Coxinha',place:'Night festival in the square',draw(){sky(['#2A1B45','#4A3B76','#7B3FA0','#D9487D']);stars(22,120);house(-12,280,86,92,'#FF9F1C','#8A4B2F','h1',true);house(286,280,90,104,'#7BD3C0','#4A3B76','h2',true);house(82,270,64,64,'#F7A1B5','#D62828','h3',true);house(214,270,64,72,'#FFD166','#8A4B2F','h4',true);hill(276,3,'#B9789A',1);
+ thing('fountain',180,268,34,'#8EC5E8',()=>{rect(130,276,100,26,'#C9B8D8');ell(180,276,52,9,'#8EC5E8',3);rect(172,232,16,44,'#C9B8D8');ell(180,232,26,7,'#8EC5E8',3);for(let d=-1;d<2;d+=2){curve(180,224,180+d*24,190+Math.sin(t*5)*4,180+d*38,272,'#CDEFF5',4)}});
+ lamps(66,24,9,'l');lamps(122,14,7,'m');float('confetti',12,60,300);float('spark',10,40,260,'#FFE599');counter(316,'#F4DCEB','#D9487D')}},
+// 15 Tacos al pastor: street stand at dusk
+{name:'Tacos al pastor',place:'Taco stand at dusk',draw(){sky(['#7B3FA0','#D9487D','#FF7A2F','#FFB627']);sun(290,182,34,'#FFE599');house(-16,276,90,110,'#3D8F8A','#4A3B76','h1',true);house(84,276,70,82,'#D62828','#8A4B2F','h2',true);house(306,276,74,84,'#4A3B76','#2A1B45','h3',true);hill(274,3,'#B8756A',2);
+ rect(166,186,8,118,'#8A4B2F');rect(292,186,8,118,'#8A4B2F');awning(152,164,164,'#D62828','#FFD166');rect(160,260,148,46,'#1F8FB0');sign(234,284,'TACOS','s');
+ thing('trompo',198,230,26,'#F46036',()=>{line([[198,198],[198,262]],L,4);poly([[180,208],[216,208],[206,252],[190,252]],'#D8552B');for(let i=0;i<3;i++)curve(184+i,218+i*12,198,224+i*12,212-i,218+i*12,'#FFB627',3);fruit(198,204,9,'#FFD166','pine')});steam(198,200,3);
+ for(let i=0;i<3;i++)fruit(238+i*24,250,9,i%2?'#A9D64B':'#D62828','f'+i);lamps(108,20,10,'l');thing('cactus',60,290,28,'#5B9C3E',()=>{rect(50,252,20,56,'#5B9C3E');ell(40,268,9,18,'#5B9C3E');ell(82,260,9,20,'#5B9C3E');ell(60,252,10,10,'#5B9C3E');rect(42,296,36,18,'#B8643C')});float('fire',8,150,290);counter(316,'#FFE1B8','#D62828')}},
+// 16 Mofongo: old town by the sea
+{name:'Mofongo',place:'Old town above the sea',draw(){sky(['#58C4E4','#8CD6EA','#BFE9EC','#FFF3D6']);sun(56,66,30);cloud(150,50,1,'c1');cloud(280,100,.6,'c2');sea(150,66,['#2FA6C8','#C9F1F2']);boat(300,172,.6,'#F46036','bt',true);
+ [['#F46036',-8,58,84],['#FFD166',54,52,108],['#7BD3C0',110,62,76],['#F7A1B5',176,54,98],['#8EC5E8',234,58,72],['#FF9F1C',296,70,92]].forEach((h,i)=>house(h[1],272,h[2],h[3],h[0],i%2?'#8A4B2F':'#D62828','h'+i));
+ rect(-10,270,W+20,34,'#C9B08F');for(let x=6;x<W;x+=44)rect(x,278+((x/44|0)%2)*8,30,12,'#B89A75',0);for(let i=0;i<5;i++)bush(30+i*76,276,14,'bu'+i,'#5B9C3E',i%2?'#FFD166':'#D9487D');
+ palm(20,316,150,'p1');bird(120,96,'b1',CREAM);bird(236,130,'b2',CREAM);lamps(302,4,9,'l');counter(316,'#FFEBC2','#F46036')}},
+// 17 Moqueca: a bay at golden hour
+{name:'Moqueca',place:'Bay at golden hour',draw(){sky(['#A14A86','#EF5D60','#FF9A5A','#FFD166']);sun(108,160,44);cloud(220,66,.9,'c1','#FFC9A8');sea(188,90,['#2E8FA8','#FFD166']);hill0();boat(206,238,.9,'#D62828','bt',true);foam(276);hill(286,5,SAND,1);palm(336,310,205,'p1',-1);palm(300,304,128,'p2',-1);
+ thing('pan',92,292,34,'#8A4B2F',()=>{for(let i=0;i<3;i++){const fx=72+i*20,fh=14+Math.sin(t*9+i*2)*4;poly0([[fx-8,310],[fx-4,310-fh*.6],[fx,310-fh],[fx+5,310-fh*.5],[fx+8,310]],'#FF9F1C',3)}ell(92,290,40,13,'#B8643C');ell(92,286,32,8,'#F46036',3)});steam(92,272,4);
+ thing('shell',184,302,13,'#F7A1B5',()=>star(184,302,13,'#F7A1B5'));bird(40,80,'b1','#4A1B0C');float('spark',10,190,280,CREAM);counter(316,'#FFE2B8','#EF5D60')}}
+];
+function hill0(){poly([[-20,220],[20,160],[70,178],[118,224]],'#6A4A86');poly([[250,224],[300,170],[340,150],[380,190],[380,224]],'#5A3F7A')}
+
+function make(n){const s=S[n-1];let mine={},myBits=[],time=n*3.7;return{name:s.name,place:s.place,
+ draw(ctx,dt=0){c=ctx;seed=n;time+=dt;t=calm.matches?n*3.7:time;hop=mine;bits=myBits;hits=this.hits=[];s.draw();
+  for(const k in mine){mine[k]-=dt*1.6;if(mine[k]<=0)delete mine[k]}
+  for(let i=myBits.length-1;i>=0;i--){const b=myBits[i];b.l-=dt*1.4;if(b.l<=0){myBits.splice(i,1);continue}b.vy+=240*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.k?star(b.x,b.y,4+b.l*6,b.col,2.5,b.l*5):spark(b.x,b.y,4+b.l*7,b.col)}},
+ // Returns true when a thing was hit; an empty spot still sparkles.
+ poke(x,y){bits=myBits;const h=[...(this.hits||[])].reverse().find(q=>Math.hypot(q.x-x,q.y-y)<Math.max(q.r*1.2,22));if(h){mine[h.id]=1;burst(h.x,h.y,h.col)}else burst(x,y,'#FFD166',7);return!!h}}}
+window.Backgrounds={make,count:S.length,W,H,info:n=>({name:S[n-1].name,place:S[n-1].place})};
+})();
+</script>
+<script>
+// [dish, place, level, x]. Stop 1 is at the bottom. Beaches sit on the shore, so their x is near an edge.
+const STOPS = [
+  ['Piña colada','beach','Easy',80], ['Limonada suíça','beach','Easy',282], ['Bolón de verde','city','Easy',205], ['Arepa reina pepiada','city','Easy',115],
+  ['Alfajores de maicena','city','Easy',225], ['Empanadas de viento','mountain','Easy',160], ['Maito de pescado','jungle','Medium',245], ['Ceviche de camarón','beach','Medium',76],
+  ['Açaí','jungle','Medium',180], ['Colada morada','city','Easy',255], ['Brigadeiro','city','Easy',140], ['Encebollado','beach','Medium',284],
+  ['Pão de queijo','city','Easy to medium',180], ['Coxinha','city','Medium',110], ['Tacos al pastor','city','Hard',230],
+  ['Mofongo','beach','Medium',78], ['Moqueca baiana','beach','Hard',260]];
+// The faces, drawn by the same code as assets-kenney-modular/cast.html and turned into pictures once.
+const FACE = (() => {
+const cv=document.createElement('canvas');cv.width=260;cv.height=300;const c=cv.getContext('2d'),TAU=Math.PI*2,SHINE=false,L='#4A1B0C',calm=matchMedia('(prefers-reduced-motion: reduce)');
+const ell=(x,y,a,b,f,w=5)=>{const path=()=>{c.beginPath();c.ellipse(x,y,Math.max(0,a),Math.max(0,b),0,0,TAU)};path();if(f){c.fillStyle=f;c.fill()}if(SHINE&&w&&a>=8&&b>=8&&solid(f)){gloss(path,x,y,a*2,b*2);path()}if(w){c.lineWidth=w;c.strokeStyle=L;c.stroke()}};
+const line=(p,col,w)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.stroke()};
+// Same proportions, outline and moods as grandma(); only hair, skin and glasses differ.
+// Mood n: 0 waiting, 1 hmm, 2 happy, 3 amazed, 4 overjoyed (Mama in the main menu).
+function shape(fill,draw){c.beginPath();draw();c.closePath();c.fillStyle=fill;c.fill();c.lineWidth=4;c.strokeStyle=L;c.stroke()}
+// A cloud of curls: all outlines first, then all fills, so only the outer edge stays.
+function cloud(list,fill){for(const[x,y,r]of list)ell(x,y,r,r,L,0);for(const[x,y,r]of list)ell(x,y,r-4,r-4,fill,0)}
+const HAIR='#2E2624';
+const LOOKS={
+ Grandma:{skin:'#D9924F',glasses:true,
+  back(){ell(12,-42,22,20,'#D9D4CF',4)},front(){ell(0,-27,35,16,'#D9D4CF',4)}},
+ Mama:{skin:'#D9924F',soft:true,
+  back(){shape(HAIR,()=>{c.moveTo(-30,50);c.bezierCurveTo(-58,46,-42,16,-46,-6);c.bezierCurveTo(-50,-62,50,-62,46,-6);c.bezierCurveTo(42,16,58,46,30,50);c.quadraticCurveTo(0,38,-30,50)})},
+  front(){c.beginPath();c.moveTo(-43,4);c.bezierCurveTo(-54,-62,54,-62,43,4);c.quadraticCurveTo(38,-26,12,-33);c.quadraticCurveTo(-8,-16,-35,-13);c.quadraticCurveTo(-42,-8,-43,4);c.fillStyle=HAIR;c.fill();
+   c.beginPath();c.moveTo(43,4);c.quadraticCurveTo(38,-26,12,-33);c.quadraticCurveTo(-8,-16,-35,-13);c.lineWidth=3;c.strokeStyle=L;c.stroke()}},
+ 'Curly guy':{skin:'#A4501F',back(){},
+  front(){cloud([[-36,-18,15],[-30,-36,19],[-10,-46,20],[14,-46,20],[32,-35,19],[40,-18,14],[0,-34,17],[-18,-31,14],[20,-31,14]],HAIR)}},
+ 'Curly woman':{skin:'#A4501F',soft:true,
+  back(){cloud([[-35,-14,19],[-40,8,17],[-38,29,16],[-28,41,13],[35,-14,19],[40,8,17],[38,29,16],[28,41,13],[-21,-34,20],[0,-40,21],[21,-34,20]],HAIR)},
+  front(){cloud([[-32,-24,14],[-16,-33,16],[4,-35,16],[23,-30,15],[35,-19,12]],HAIR)}}};
+// Eyes like a lying D: a calm upper lid covers the top of a big soft pupil, so nobody stares. Round eyes with a small dot looked frightening.
+// 0 friendly, 1 doubting look to the side, 2 smiling eyes, 3 and 4 closed for joy. They blink now and then.
+function eye(s,n,t,w=10){const x=s*15;c.lineCap=c.lineJoin='round';
+ if(n>=3){c.beginPath();c.moveTo(x-9,2);c.quadraticCurveTo(x,-13,x+9,2);c.lineWidth=4.5;c.strokeStyle=L;c.stroke();return}
+ if(!calm.matches&&(t+1)%3.4<.13){c.beginPath();c.moveTo(x-w,0);c.quadraticCurveTo(x,5,x+w,0);c.lineWidth=4;c.strokeStyle=L;c.stroke();return}
+ const top=n===1?-5:-8,low=n===2?9:12,gx=n===1?3.2:0,lid=()=>{c.moveTo(x-w,top+(s<0?1.5:0));c.quadraticCurveTo(x,top-(n===1?0:3),x+w,top+(s>0?1.5:0))};
+ c.beginPath();lid();if(n===2)c.bezierCurveTo(x+w,low-1,x+w*.5,low-3,x,low-3),c.bezierCurveTo(x-w*.5,low-3,x-w,low-1,x-w,top+(s<0?1.5:0));else c.bezierCurveTo(x+w,low+1,x-w,low+1,x-w,top+(s<0?1.5:0));c.closePath();c.fillStyle='#FFF9EE';c.fill();
+ c.save();c.clip();ell(x+gx,top+7,5.4,6.4,L,0);ell(x+gx+1.9,top+4.6,2.1,2.1,'#FFFFFF',0);c.restore();c.lineWidth=2.5;c.strokeStyle=L;c.stroke();c.beginPath();lid();c.lineWidth=4;c.stroke()}
+function face(x,y,n,t,look){const bob=calm.matches?0:n===3?Math.abs(Math.sin(t*8))*14:n===2?Math.sin(t*7)*4:0,tilt=calm.matches?0:n===3?Math.sin(t*8)*.18:0;c.save();c.translate(x,y-bob);c.rotate(tilt);
+ look.back();ell(0,0,40,40,look.skin,5);look.front();
+ for(const s of[-1,1]){const g=look.glasses;if(g)ell(s*15,-2,14,14,'#DDF6FA',3);eye(s,n,t,g?8.5:look.soft?9.5:10);if(n===4)ell(s*26,11,6.5,4.5,'#E8744A',0);const up=n===1&&s===1?9:0;if(look.soft){if(n<3)line([[s*24,n===1?-5:-8],[s*28,n===1?-8:-12]],L,3);c.beginPath();c.moveTo(s*15-8,-16-up);c.quadraticCurveTo(s*15,-21-up,s*15+8,-16-up);c.lineWidth=3;c.strokeStyle=L;c.stroke()}else{const x=s*15,u=n===1?0:4;c.beginPath();c.moveTo(x-8,-17-up);c.quadraticCurveTo(x,-17-up-u*1.6,x+8,-17-up-(up?3:0));c.lineWidth=4;c.strokeStyle=look.glasses?'#8A817B':L;c.stroke()}}
+ if(look.glasses)line([[-3,-4],[0,-6],[3,-4]],L,3);
+ if(n===4){const grin=new Path2D('M-19 9Q0 15 19 9Q17 34 0 34Q-17 34 -19 9Z');c.fillStyle='#D62828';c.fill(grin);c.save();c.clip(grin);ell(0,34,11,8,'#FF9DB8',0);c.fillStyle='#FFF3D6';c.fillRect(-20,8,40,8.5);c.restore();c.lineWidth=4;c.lineJoin='round';c.strokeStyle=L;c.stroke(grin)}else if(n===3)ell(0,21,13,10,'#D62828',4);else if(n===2)shape('#D62828',()=>{c.moveTo(-13,16);c.lineTo(13,16);c.quadraticCurveTo(0,32,-13,16)});else if(n===0){c.beginPath();c.moveTo(-9,19);c.quadraticCurveTo(0,26,9,19);c.lineWidth=4;c.strokeStyle=L;c.stroke()}else line([[-10,22],[10,20]],L,4);if(look.extra){look.extra();if(look===LOOKS.Baker){if(n===3)ell(0,24,9,8,'#D62828',3);else if(n===2)shape('#D62828',()=>{c.moveTo(-10,22);c.lineTo(10,22);c.quadraticCurveTo(0,36,-10,22)})}}c.restore()}
+
+// Four friends, one for each landscape on the map. Working names.
+const path=(fill,d,w=4)=>{const p=new Path2D(d);c.fillStyle=fill;c.fill(p);c.lineWidth=w;c.strokeStyle=L;c.lineJoin='round';c.stroke(p)};
+Object.assign(LOOKS,{
+ // Beach: a fisher with a straw hat and a grey moustache.
+ 'Beach: fisher':{skin:'#B5652E',back(){},
+  front(){c.translate(0,-4);path('#F2CE6B','M-58 -22Q-30 -36 0 -35Q30 -36 58 -22Q30 -14 0 -20Q-30 -14 -58 -22Z');path('#F2CE6B','M-30 -30Q-30 -66 0 -66Q30 -66 30 -30Q0 -38 -30 -30Z');path('#2E86C1','M-29 -41Q0 -48 29 -41L30 -31Q0 -39 -30 -31Z',3);c.translate(0,4)},
+  extra(){path('#D9D4CF','M0 9Q-9 6 -19 16Q-9 19 0 13Q9 19 19 16Q9 6 0 9Z',3)}},
+ // City: big round hair and headphones.
+ 'City: DJ':{skin:'#8A4B2F',soft:true,
+  back(){cloud([[-34,-22,22],[-44,2,17],[34,-22,22],[44,2,17],[-18,-42,23],[18,-42,23],[0,-48,22]],HAIR)},
+  front(){cloud([[-24,-28,13],[-8,-33,14],[10,-33,14],[26,-28,12]],HAIR);for(const[col,w]of[[L,11],['#FF9DB8',5]]){c.beginPath();c.arc(0,-6,47,Math.PI*1.02,Math.PI*1.98);c.lineWidth=w;c.strokeStyle=col;c.stroke()}ell(-42,6,10,15,'#FF9DB8',4);ell(42,6,10,15,'#FF9DB8',4)}},
+ // Mountain: an Andean market friend with a felt hat and two braids.
+ 'Mountain: market friend':{skin:'#C27A40',soft:true,
+  back(){for(const s of[-1,1])for(const[dy,r]of[[4,14],[22,13],[39,12],[54,10]])ell(s*(38+dy*.12),dy,r,r,HAIR,3);for(const s of[-1,1])ell(s*45.5,64,8,6,'#FF6F91',3)},
+  front(){path(HAIR,'M-40 -6Q-38 -38 0 -38Q38 -38 40 -6Q24 -30 0 -26Q-24 -30 -40 -6Z',3);path('#6B4A8E','M-47 -31Q0 -44 47 -31Q0 -21 -47 -31Z');path('#6B4A8E','M-26 -35Q-28 -68 0 -68Q28 -68 26 -35Q0 -42 -26 -35Z');path('#FFD247','M-26 -46Q0 -52 26 -46L26 -37Q0 -44 -26 -37Z',3)}},
+ // Jungle: a headband, a bun and a flower.
+ 'Jungle: forager':{skin:'#A4501F',soft:true,
+  back(){ell(0,-50,19,17,HAIR,4);shape(HAIR,()=>{c.moveTo(-41,20);c.bezierCurveTo(-56,-60,56,-60,41,20);c.quadraticCurveTo(0,0,-41,20)})},
+  front(){path(HAIR,'M-40 -4Q-40 -42 0 -41Q40 -42 40 -4Q26 -30 0 -30Q-26 -30 -40 -4Z',3);path('#3FA535','M-37 -22Q0 -46 37 -22L35 -32Q0 -54 -35 -32Z',3);for(let i=0;i<5;i++){const a=i*TAU/5;ell(30+Math.cos(a)*8,-34+Math.sin(a)*8,7,7,'#FF9DB8',2.5)}ell(30,-34,5,5,'#FFD247',2.5)}}});
+const GINGER='#D2622B',BLOND='#F2C75C',BROWN='#8A5A33';
+Object.assign(LOOKS,{
+ // A traveller with a ginger bob and freckles.
+ 'Traveller':{skin:'#F7D0AE',soft:true,
+  back(){shape(GINGER,()=>{c.moveTo(-36,30);c.bezierCurveTo(-64,26,-58,-52,0,-50);c.bezierCurveTo(58,-52,64,26,36,30);c.quadraticCurveTo(0,8,-36,30)})},
+  front(){path(GINGER,'M-41 -2Q-46 -46 0 -45Q46 -46 41 -2Q34 -26 6 -28Q-20 -24 -41 -2Z',3);for(const[x,y]of[[-30,11],[-23,15],[-33,18],[30,11],[23,15],[33,18]])ell(x,y,2,2,'#C4703C',0)}},
+ // A surfer with sun-bleached hair.
+ 'Surfer':{skin:'#EFB98C',back(){},
+  front(){path(BLOND,'M-42 -2Q-52 -40 -22 -44Q-24 -60 -4 -52Q4 -66 18 -51Q40 -56 36 -38Q54 -30 42 -2Q36 -22 24 -24Q14 -18 12 -28Q-2 -18 -8 -28Q-16 -18 -26 -26Q-38 -22 -42 -2Z')}},
+ // A baker with a tall hat and a brown beard.
+ 'Baker':{skin:'#F3C4A0',back(){},
+  front(){cloud([[-22,-57,19],[0,-66,22],[22,-57,19]],'#FFFFFF');path('#FFFFFF','M-28 -52L-26 -29Q0 -38 26 -29L28 -52Q0 -44 -28 -52Z')},
+  extra(){path(BROWN,'M-38 10Q-34 46 0 48Q34 46 38 10Q24 22 14 13Q0 6 -14 13Q-24 22 -38 10Z',4);c.beginPath();c.moveTo(-10,24);c.quadraticCurveTo(0,33,10,24);c.lineWidth=4;c.strokeStyle=L;c.stroke()}}});
+const NEW=Object.entries(LOOKS).slice(4),ALL=Object.entries(LOOKS);
+const MOODS=['Waiting','Hmm… okay.','¡Qué rico!','¡Buenísimo!'];
+const out = {};
+for (const k in LOOKS) { c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,260,300); c.setTransform(2,0,0,2,130,150); face(0,0,2,0,LOOKS[k]); out[k] = cv.toDataURL(); }
+cv.width = 1040; cv.height = 1200; c.setTransform(8,0,0,8,520,600); face(0,0,4,0,LOOKS.Mama); out.joy = cv.toDataURL(); // big, for the main menu
+return out;
+})();
+// Who hosts which landscape: [first stop of the area (0 = stop 1), face, name].
+const HOSTS = [[0,'Surfer','Surfer'],[2,'Grandma','Grandma'],[5,'Mountain: market friend','Market friend'],[6,'Jungle: forager','Forager'],
+  [9,'City: DJ','DJ'],[11,'Beach: fisher','Fisher'],[12,'Curly guy','Curly guy'],[15,'Curly woman','Curly woman']];
+const hostOf = i => HOSTS.filter(h => h[0] <= i).pop()[2];
+// A face of k times its size, centred on the head.
+const portrait = (key, x, y, k) => `<image href="${FACE[key]}" x="${x - 65 * k}" y="${y - 75 * k}" width="${130 * k}" height="${150 * k}"/>`;
+const map = document.getElementById('map');
+function draw(inner) {
+const GAP = 125, H = STOPS.length * GAP + 150;
+const yOf = i => H - 110 - i * GAP; // height of stop i
+// On a phone the map is 360 wide. On a bigger screen only the width grows: stops and text keep their size.
+const SLIM = .85; // how wide the island is: 1 = the drawing, smaller = more ocean
+const V = document.documentElement.clientWidth, W = V > 700 ? Math.min(760, V - 40) : 360, K = W / 360;
+// The island sits in the middle; SIDE is the extra sea left and right, so the ocean always fills the screen.
+const SIDE = Math.max(0, (V / (V > 700 ? 1 : Math.min(420, V) / 360) - W) / 2);
+
+// Henrik's island (drawn wide), turned upright: its left end is at the bottom, its top side on the left.
+const ISLAND = 'M203 313Q220 285 255 278Q290 270 309 221L410 168C415 145 680 135 721 123C760 105 990 98 1010 104C1090 122 1190 135 1253 198Q1300 170 1384 142C1500 215 1480 280 1522 353C1545 390 1510 520 1503 558C1495 595 1360 620 1275 630C1180 628 1030 648 1000 603C960 535 890 515 830 516C760 520 730 560 620 600C540 628 500 648 465 648C425 648 400 635 393 590C385 540 425 493 388 493C340 493 290 535 245 527C200 518 198 505 212 455C220 420 222 410 232 397C240 380 215 335 203 313Z';
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+probe.setAttribute('d', ISLAND);
+const total = probe.getTotalLength();
+const shore = Array.from({length: 700}, (_, i) => {
+  const q = probe.getPointAtLength(total * i / 700);
+  // Turned upright the island gets very long and thin, so bays and bumps are drawn deeper than to scale.
+  const w = clamp((q.y - 250) / 250, 0, 1);
+  const x = (1 - w) * (58 + (q.y - 190) * .62) + w * (292 + (q.y - 560) * .8);
+  const off = Math.max(14, Math.min(346, x)) - 180;
+  // Only the wide parts come in (they looked empty): past 80 from the middle, a step out counts half.
+  const slim = Math.abs(off) > 80 ? Math.sign(off) * (80 + (Math.abs(off) - 80) * .5) : off;
+  const wob = Math.sin(i * .2) * 3; // hand-drawn coast
+  return [(180 + slim * SLIM) * K + wob, 20 + (1545 - q.x) * (H - 40) / 1347];
+});
+// The line runs a little past its own start: iPhones leave a gap there otherwise, which cut off the tip of the island.
+const coast = 'M' + [...shore, ...shore.slice(0, 4)].map(q => q.join(' ')).join('L');
+// Left and right shore at one height (the widest stretch of land there).
+function land(y) {
+  const xs = shore.flatMap(([x1, y1], i) => {
+    const [x2, y2] = shore[(i + 1) % shore.length];
+    return (y1 <= y) !== (y2 <= y) ? [x1 + (x2 - x1) * (y - y1) / (y2 - y1)] : [];
+  }).sort((a, b) => a - b);
+  let best = [60 * K, 300 * K], width = 0;
+  for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > width) { width = xs[i + 1] - xs[i]; best = [xs[i], xs[i + 1]]; }
+  return best;
+}
+// Beach stops sit on the shore line; the others are placed between the two shores.
+const pts = STOPS.map(([, place, , x], i) => {
+  const y = H - 110 - i * GAP, [l, r] = land(y);
+  if (place === 'beach') return [clamp(x < 180 ? l + inner / 2 : r - inner / 2, 28, W - 28), y];
+  return [l + 40 + clamp((x - 80) / 200, 0, 1) * (r - l - 80), y];
+});
+
+const blob = (x, y, list, fill) => list.map(([dx, dy, rx, ry]) => `<ellipse cx="${x + dx}" cy="${y + dy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="#4A1B0C" stroke-width="3"/>`).join('');
+// Sand border as in the drawing: a wide stroke, with the land painted over its inner half.
+let art = `<path d="${coast}" fill="none" stroke="#4A1B0C" stroke-width="28" stroke-linejoin="round"/><path d="${coast}" fill="none" stroke="#FBD793" stroke-width="22" stroke-linejoin="round"/><path d="${coast}" fill="#E4F5D9" stroke="#4A1B0C" stroke-width="${inner ? 0 : 3}"/>`;
+// The travel line: one sweeping arc per leg, to the side with more room. Every leg only goes upwards, so none cross.
+const legs = pts.slice(1).map(([x, y], i) => {
+  const [px, py] = pts[i], dy = y - py, mx = (px + x) / 2, [ml, mr] = land(py + dy / 2);
+  const bend = (mr - mx > mx - ml ? 1 : -1) * 75;
+  const at = t => { const cy = py + dy * t, [l, r] = land(cy); return `${clamp(px + (x - px) * t + bend, l + 8, r - 8)} ${cy}`; };
+  return `M${px} ${py}C${at(.2)} ${at(.8)} ${x} ${y}`;
+});
+// Regions: each has its own ground colour, from one stop to another (0 = first stop), with wavy borders.
+const zone = (from, to, fill) => {
+  const top = to >= STOPS.length ? -20 : yOf(to) + GAP / 2, bot = from <= 0 ? H + 20 : yOf(from) + GAP / 2;
+  const edge = (y, xs) => xs.map(x => `${x} ${y + Math.sin(x / 38) * 14}`).join('L');
+  const xs = Array.from({length: Math.ceil(W / 10) + 1}, (_, i) => i * 10);
+  return `<path d="M${edge(top, xs)}L${edge(bot, [...xs].reverse())}Z" fill="${fill}"/>`;
+};
+art += `<clipPath id="isle"><path d="${coast}"/></clipPath><g clip-path="url(#isle)">`
+  + zone(0, 2, '#F6EFC0')    // coast
+  + zone(2, 5, '#C2E77C')    // fields and towns
+  + zone(5, 6, '#C9B3EC')    // mountains
+  + zone(6, 9, '#6FB552')    // jungle
+  + zone(9, 11, '#FFAE96')   // town
+  + zone(11, 12, '#F6EFC0')  // the beach at the encebollado
+  + zone(12, 15, '#FFAE96')  // town
+  + zone(15, 17, '#F6EFC0')  // far coast, the same sand as the first one
+  + `<path d="${coast}" fill="none" stroke="#FBD793" stroke-width="${inner * 2}" stroke-linejoin="round" opacity="${inner ? 1 : 0}"/></g><path d="${coast}" fill="none" stroke="#4A1B0C" stroke-width="${inner ? 0 : 3}"/>`;
+
+// Scenery. It keeps clear of the path, the stops and their name tags.
+const way = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+way.setAttribute('d', legs.join(''));
+const steps = Array.from({length: 900}, (_, i) => way.getPointAtLength(way.getTotalLength() * i / 899));
+const free = (x, y, r) => { const [l, rt] = land(y);
+  return x - r > l + 6 + inner && x + r < rt - 6 - inner && steps.every(q => Math.hypot(q.x - x, q.y - y) > r + 6)
+    && pts.every(([sx, sy]) => Math.hypot(sx - x, sy - y) > r + 30 && Math.hypot(sx - x, sy + 42 - y) > r + 30); };
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const line = 'stroke="#4A1B0C" stroke-width="2.5" stroke-linejoin="round"';
+const peak = (x, y, r) => `<path d="M${x - r} ${y + r * .7}L${x} ${y - r}L${x + r} ${y + r * .7}Z" fill="#A58DC2" ${line}/>
+  <path d="M${x - r * .38} ${y - r * .35}L${x} ${y - r}L${x + r * .38} ${y - r * .35}L${x + r * .16} ${y - r * .18}L${x} ${y - r * .38}L${x - r * .18} ${y - r * .18}Z" fill="#FFFFFF" ${line}/>`;
+const tree = (x, y, r) => `<rect x="${x - r * .14}" y="${y}" width="${r * .28}" height="${r}" fill="#8A5A33" ${line}/>`
+  + [[-.45, 0], [.45, 0], [0, -.45]].map(([dx, dy]) => `<circle cx="${x + dx * r}" cy="${y + dy * r}" r="${r * .55}" fill="${rnd() < .5 ? '#2F8F2A' : '#3FA535'}" ${line}/>`).join('');
+const palm = (x, y, r) => `<path d="M${x} ${y + r}Q${x + r * .25} ${y} ${x} ${y - r * .4}" fill="none" stroke="#8A5A33" stroke-width="4" stroke-linecap="round"/>`
+  + [[-1, .1], [-.7, -.7], [.7, -.7], [1, .1]].map(([dx, dy]) => `<path d="M${x} ${y - r * .4}Q${x + dx * r * .5} ${y - r * .4 + dy * r - r * .45} ${x + dx * r} ${y - r * .4 + dy * r * .6}Q${x + dx * r * .45} ${y - r * .4 + dy * r * .25} ${x} ${y - r * .4}Z" fill="#3FA535" ${line}/>`).join('');
+const tuft = (x, y, r) => `<path d="M${x - r} ${y}q${r / 2} ${-r} ${r} 0q${r / 2} ${-r} ${r} 0" fill="none" stroke="#6BAA2E" stroke-width="2.5" stroke-linecap="round"/>`;
+const house = (x, y, r) => { const wall = ['#FFF3D6', '#9AD4F7', '#FF9DB8', '#FFD247', '#B4EA78'][Math.floor(rnd() * 5)];
+  return `<rect x="${x - r * .7}" y="${y - r * .2}" width="${r * 1.4}" height="${r}" fill="${wall}" ${line}/>
+  <path d="M${x - r * .9} ${y - r * .2}L${x} ${y - r}L${x + r * .9} ${y - r * .2}Z" fill="#EC5F3F" ${line}/>
+  <rect x="${x - r * .18}" y="${y + r * .3}" width="${r * .36}" height="${r * .5}" fill="#8A5A33" ${line}/>`; };
+// The big shapes behind the mountain and jungle stops.
+STOPS.forEach(([, place], i) => {
+  const [x, y] = pts[i];
+  if (place === 'mountain') art += peak(x - 40, y - 6, 40) + peak(x + 40, y - 2, 36) + peak(x, y - 24, 50);
+  if (place === 'jungle') art += [[-48, -14, 24], [46, -16, 24], [-30, -40, 20], [30, -42, 22], [-58, 18, 18], [58, 16, 18]].map(([dx, dy, r]) => tree(clamp(x + dx, 30, W - 30), y + dy, r)).join('');
+});
+const scatter = (from, to, n, size, draw) => {
+  const spots = [], top = yOf(to) + GAP / 2, bot = Math.min(H - 30, yOf(from) + GAP / 2);
+  for (let t = 0; t < 900 * K && spots.length < Math.round(n * K); t++) {
+    const x = 20 + rnd() * (W - 40), y = top + 20 + rnd() * (bot - top - 40), r = size * (.8 + rnd() * .4);
+    if (free(x, y, r) && spots.every(q => Math.hypot(q[0] - x, q[1] - y) > q[2] + r)) spots.push([x, y, r]);
+  }
+  art += spots.sort((a, b) => a[1] - b[1]).map(q => draw(...q)).join('');
+};
+scatter(0, 2, 5, 20, palm);
+scatter(2, 5, 14, 18, house);
+scatter(2, 5, 8, 9, tuft);
+scatter(5, 6, 6, 24, peak);
+scatter(6, 9, 26, 17, tree);
+scatter(9, 11, 9, 18, house);
+scatter(12, 15, 14, 18, house);
+scatter(11, 12, 5, 19, palm);
+scatter(15, 17, 7, 20, palm);
+art += legs.map(d => `<path class="leg" d="${d}" fill="none" stroke="#B5121F" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="11 9" visibility="hidden"/>`).join('');
+// Every stop is a cookie lying on the map. The icing shows the kind of place.
+const ICING = {beach: '#FFC2B0', city: '#BFE3F7', mountain: '#FFF0A8', jungle: '#FFD1E3'};
+const INK = 'stroke="#4A1B0C" stroke-width="5" stroke-linejoin="round"';
+const icingEdge = Array.from({length: 72}, (_, i) => { const t = i / 36 * Math.PI, r = 1 + .07 * Math.sin(t * 7);
+  return `${(Math.cos(t) * 32 * r).toFixed(1)} ${(Math.sin(t) * 18 * r).toFixed(1)}`; }).join('L');
+const chips = [[-40, 4], [40, -4], [-22, 21], [24, 20], [-20, -21], [23, -20]].map(([x, y]) => `<ellipse class="chip" cx="${x}" cy="${y}" rx="3.6" ry="2.6"/>`).join('');
+const cookie = (n, place) => `<g transform="translate(0 -4) scale(.7)"><path d="M-49 0v11A49 31 0 0 0 49 11v-11Z" class="crust" ${INK}/><ellipse rx="49" ry="31" class="dough" ${INK}/>${chips}
+  <path class="icing" d="M${icingEdge}Z" fill="${ICING[place]}" stroke="#4A1B0C" stroke-width="3.5"/><text class="num" y="10" font-size="29">${n}</text></g>`;
+STOPS.forEach(([name, place], i) => {
+  const [x, y] = pts[i], w = name.length * 7.6 + 16, tx = Math.max(w / 2 + 3, Math.min(W - 3 - w / 2, x));
+  art += `<g class="stop" data-i="${i}" tabindex="0" role="button" aria-label="${i + 1} ${name}"><circle cx="${x}" cy="${y}" r="30" fill="transparent"/><g transform="translate(${x} ${y})"><g class="cap">${cookie(i + 1, place)}</g></g>
+    <rect class="tag" x="${tx - w / 2}" y="${y + 31}" width="${w}" height="22" rx="11" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="2"/>
+    <text class="name" x="${tx}" y="${y + 46}" font-size="13">${name}</text></g>`;
+});
+// Each host waits in the sea beside the start of their area, across from the stop.
+HOSTS.forEach(([i, key, english]) => {
+  const name = tr(english);
+  const [sx, y] = pts[i], [l, r] = land(y - 20), left = sx > W / 2;
+  const x = left ? Math.max(36, l - 30) : Math.min(W - 36, r + 30), w = name.length * 6.6 + 14;
+  const tx = Math.max(w / 2 + 2, Math.min(W - 2 - w / 2, x));
+  art += `<g class="host" data-i="${i}"><circle cx="${x}" cy="${y - 20}" r="33" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="3"/>${portrait(key, x, y - 20, .44)}
+    <rect x="${tx - w / 2}" y="${y + 14}" width="${w}" height="20" rx="10" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="2"/><text x="${tx}" y="${y + 28}" font-size="11.5">${name}</text></g>`;
+});
+// Open sea below the island (about a quarter of the screen), so the first stops sit higher, where the thumb is.
+const PAD = Math.round(clamp(innerHeight * .26 * (W + 2 * SIDE) / V, 130, 300));
+map.setAttribute('viewBox', `${-SIDE} 0 ${W + 2 * SIDE} ${H + PAD}`);
+// The sea: the Cookita logo's waves, smaller, in blue shades. Rows drift left and right in turn.
+const WAVES = ['#62BCE3', '#7FCDEA', '#ABE0F2', '#7FCDEA'];
+let sea = `<rect x="${-SIDE}" width="${W + 2 * SIDE}" height="${H + PAD}" fill="#4FAEDB"/>`;
+for (let row = 0, y = 16; y < H + PAD; row++, y += 46) {
+  const from = -200 - Math.ceil(SIDE / 100) * 100;
+  let d = `M${from} ${y}Q${from + 25} ${y - 12} ${from + 50} ${y}`;
+  for (let x = from + 100; x <= W + SIDE + 140; x += 50) d += `T${x} ${y}`;
+  sea += `<path class="wv" style="animation-direction:${row % 2 ? 'reverse' : 'normal'};animation-duration:${5 + row % 3 * 1.5}s" fill="${WAVES[row % 4]}" d="${d}V${y + 70}H${from}Z"/>`;
+}
+art = sea + art;
+// Mama, the player, in front of the clouds. settle() puts her on her stop.
+map.innerHTML = art + `<g id="fog"></g><g id="mama">${portrait('Mama', 0, -45, .55)}</g>`;
+drawFog = cloudsFor;
+view = {yOf, W, H, SIDE, GAP, PAD, unlockStops, pts};
+function unlockStops(done) { // stations and hosts in closed areas are hidden, not only covered by the clouds
+  const next = HOSTS.map(h => h[0]).find(i => i > done);
+  map.querySelectorAll('.stop, .host').forEach(el => {
+    const hidden = next !== undefined && +el.dataset.i >= next;
+    el.style.visibility = hidden ? 'hidden' : '';
+    if (el.classList.contains('stop')) { el.setAttribute('tabindex', hidden ? -1 : 0); el.toggleAttribute('aria-hidden', hidden); }
+  });
+}
+function cloudsFor(done) {
+  // The first area that is still closed: everything from its lower border upwards is under clouds.
+  const next = HOSTS.map(h => h[0]).find(i => i > done);
+  const g = map.querySelector('#fog');
+  unlockStops(done);
+  if (next === undefined) { g.innerHTML = ''; return; }
+  const edge = yOf(next) + GAP / 2;
+  g.innerHTML = `<rect x="${-SIDE}" y="0" width="${W + 2 * SIDE}" height="${edge - 60}" fill="#F1F6FB"/>` + fogClouds(edge);
+}
+// A blanket: overlapping clouds in rows, every one bobbing up and down in its own random way.
+// The rows sit on one fixed grid, half a stop apart, so every area border falls exactly on a row. Opening an area
+// only takes clouds away; the ones that stay are never redrawn, so nothing jumps.
+const SHADES = ['#FFFFFF', '#FFFFFF', '#F5F9FD', '#ECF3FA', '#E6EFF8']; // white, and whites with a little blue shadow
+function fogClouds(edge) {
+  const rows = [], lowest = yOf(0) + GAP / 2 - 34; // low enough to hide the name tag of the first closed stop
+  for (let k = 0, y = lowest; y > -60; k++, y = lowest - k * GAP / 2) {
+    if (y > edge - 30) continue;
+    // A fixed "random" number from 0 to 1 for this cloud, so it looks the same every time.
+    const dice = (j, n) => { const v = Math.sin(j * 127.1 + k * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
+    // Each row drifts one way for ever, the next row the other way. A second copy, one row length behind,
+    // follows it, so the row never runs out: after one length it is back where it began and nobody can tell.
+    const list = [], dir = k % 2 ? -1 : 1, length = Math.ceil((W + 2 * SIDE + 180) / 82) * 82;
+    for (let j = 0; j * 82 < length; j++) {
+      const x = -SIDE - 90 + (k % 2) * 41 + j * 82 + (dice(j, 0) - .5) * 12;
+      for (const copy of [0, -dir * length])
+        list.push(cloudAt(x + copy, y + (dice(j, 1) - .5) * 10, .98 + dice(j, 2) * .2, dice(j, 3) < .3 ? 3 : 0, dice(j, 4) < .5,
+          [dice(j, 5), 1.3 + dice(j, 6) * 1.9, 4 + dice(j, 7) * 9], SHADES[Math.floor(dice(j, 8) * SHADES.length)]));
+    }
+    rows.push(`<g class="row" data-y="${y}"><g class="drift" style="--to:${dir * length}px;animation-duration:${Math.round(length / (8 + dice(0, 9) * 5))}s">${list.join('')}</g></g>`);
+  }
+  return rows.reverse().join(''); // top rows first, each lower row lies on the one above
+}
+// Henrik's cloud, from his drawing (cloud.svg): [x, y, rx, ry, outlined], painted in this order.
+const PUFFS = [[-36.0, 18.1, 34.9, 29.4, 1], [0.5, 20.1, 34.9, 29.4, 1], [36.0, 21.0, 34.9, 29.4, 1], [-12.4, 8.1, 34.9, 29.4, 0], [-21.5, -21.0, 34.9, 29.4, 1], [19.5, -21.9, 34.9, 29.4, 1], [-15.3, 3.9, 34.9, 29.4, 0], [9.8, -12.9, 34.9, 29.4, 0]];
+// Variations built from his puffs: as drawn, long, small, with a third bump on top, and two piled puffs on a flat base.
+const SHAPES = [
+  PUFFS,
+  [...PUFFS.slice(0, 3).map(([x, y, ...r]) => [x - 22, y, ...r]), ...PUFFS.map(([x, y, ...r]) => [x + 26, y + 2, ...r])],
+  [PUFFS[0], PUFFS[1], PUFFS[2], [0, -10, 40, 32, 1], [0, 14, 34, 24, 0]],
+  [[6, -40, 32, 27, 1], ...PUFFS],
+  [PUFFS[0], PUFFS[1], PUFFS[2], [16, -8, 30, 25, 1], [-16, -20, 42, 36, 1], [-4, 12, 40, 24, 0]],
+];
+function cloudAt(x, y, k, shape, mirrored, [start, secs, lift], shade) { // the bobbing: where it starts (in turns), how fast, how high
+  const puffs = SHAPES[shape].map(([px, py, rx, ry, line]) => `<ellipse cx="${px}" cy="${py}" rx="${rx}" ry="${ry}" fill="${shade}"${line ? ' stroke="#000000" stroke-width="1.6" vector-effect="non-scaling-stroke"' : ''}/>`).join('');
+  return `<g transform="translate(${x} ${y}) scale(${mirrored ? -k : k} ${k})" data-x="${x}" data-y="${y}"><g><g class="bob" style="animation-duration:${secs.toFixed(2)}s;animation-delay:-${(start * 2 * secs).toFixed(2)}s;--lift:${lift.toFixed(1)}px">${puffs}</g></g></g>`;
+}
+}
+// Only the cloud rows near the screen are drawn, hundreds of moving clouds would make a phone stutter.
+function nearRows() {
+  const box = map.getBoundingClientRect(), k = box.width / map.viewBox.baseVal.width;
+  for (const row of map.querySelectorAll('#fog .row')) {
+    const y = box.top + row.dataset.y * k;
+    row.style.display = y > -innerHeight && y < 2 * innerHeight ? '' : 'none';
+  }
+}
+addEventListener('scroll', nearRows, {passive: true});
+// How many dishes are finished, kept in the browser. For trying it out: ?done=4 sets it, ?done=0 starts over.
+// at = the stop Mama stands on: the last one played, or the one that was just opened.
+let drawFog, view, done = 0, shown, at = 0;
+try { const set = new URLSearchParams(location.search).get('done'); if (set !== null) { localStorage.setItem('cookita-done', +set); localStorage.removeItem('cookita-at'); } history.replaceState(null, '', location.pathname); done = +localStorage.getItem('cookita-done') || 0; at = +(localStorage.getItem('cookita-at') ?? done); } catch {}
+const LAST = STOPS.length - 1;
+at = Math.max(0, Math.min(at || 0, done, LAST)); // never on a locked stop, whatever is stored
+addEventListener('message', e => {
+  if (e.data !== 'cookita-done' || e.source !== document.getElementById('level')?.contentWindow) return;
+  const next = +stopEl.dataset.i + 1;
+  if (next <= done) return; // played again: nothing new opens
+  done = next;
+  moveTo(Math.min(done, LAST)); // stored at once, so closing the game during the animation loses nothing
+});
+function moveTo(i) { at = i; try { localStorage.setItem('cookita-done', done); localStorage.setItem('cookita-at', at); } catch {} }
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const wait = ms => new Promise(r => setTimeout(r, still.matches ? 0 : ms));
+const standAt = (x, y) => map.querySelector('#mama').setAttribute('transform', `translate(${x} ${y})`);
+function lock(open) { // stops up to index `open` can be played
+  map.querySelectorAll('.stop').forEach(el => { const l = +el.dataset.i > open; el.classList.toggle('locked', l); el.setAttribute('aria-disabled', l); });
+}
+const scrollToStop = (i, behavior) => scrollTo({top: view.yOf(i) / (view.H + view.PAD) * map.getBoundingClientRect().height - innerHeight / 2, behavior});
+// Draws path, locks and Mama as they are stored, and ends an animation that is still running.
+let run = 0;
+function settle() {
+  run++;
+  map.querySelectorAll('.leg').forEach((el, i) => { el.setAttribute('visibility', i < done ? 'visible' : 'hidden'); el.setAttribute('stroke-dasharray', '11 9'); });
+  lock(done);
+  standAt(...view.pts[at]);
+}
+// Back on the map after a first finish: clouds leave, the path is painted dash by dash, the next stop opens, Mama walks there.
+let celebrated = done;
+async function advance() {
+  if (celebrated === done) return;
+  celebrated = done;
+  const me = ++run, leg = map.querySelectorAll('.leg')[done - 1];
+  const cloudy = reveal();
+  if (!leg) return; // that was the last dish
+  scrollToStop(done, still.matches ? 'auto' : 'smooth');
+  await wait(cloudy ? 2700 : 500);
+  if (me !== run) return;
+  const length = leg.getTotalLength(), dashes = Math.ceil(length / 20);
+  for (let n = 1; n <= dashes; n++) {
+    leg.setAttribute('stroke-dasharray', '11 9 '.repeat(n - 1) + '11 9999');
+    leg.setAttribute('visibility', 'visible');
+    await wait(130);
+    if (me !== run) return;
+  }
+  leg.setAttribute('stroke-dasharray', '11 9');
+  lock(done);
+  const stop = map.querySelector(`.stop[data-i="${done}"]`);
+  stop.classList.add('new'); setTimeout(() => stop.classList.remove('new'), 600);
+  await wait(450);
+  if (me !== run) return;
+  const start = performance.now(), time = still.matches ? 1 : 1400;
+  const step = now => {
+    if (me !== run) return;
+    const t = Math.max(0, Math.min(1, (now - start) / time)), p = leg.getPointAtLength(length * t * t * (3 - 2 * t));
+    standAt(p.x, p.y - Math.abs(Math.sin(t * Math.PI * 5)) * 9); // little hops
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// A locked stop shakes its head and says which dish comes first.
+const hint = document.getElementById('hint');
+let hintTimer = 0;
+function refuse(g) {
+  const r = g.querySelector('circle').getBoundingClientRect();
+  hint.innerHTML = `${tr('Still locked! First cook')}<b>${done + 1}. ${STOPS[done][0]}</b>`;
+  hint.style.left = Math.max(8, Math.min(innerWidth - 228, r.x + r.width / 2 - 110)) + 'px';
+  hint.style.top = Math.max(100, r.y - 4) + 'px';
+  g.classList.remove('no'); g.getBoundingClientRect(); g.classList.add('no'); // restart the shake
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint.textContent = ''; }, 2600);
+}
+addEventListener('scroll', () => { hint.textContent = ''; }, {passive: true});
+// Back on the map: if an area has opened, its clouds drift off to both sides.
+function reveal() {
+  const opens = n => HOSTS.filter(h => h[0] <= n).length;
+  if (opens(done) === opens(shown)) { shown = done; return false; }
+  const {yOf, W, H, SIDE, GAP, PAD, unlockStops} = view;
+  const next = HOSTS.map(h => h[0]).find(i => i > done), edge = next === undefined ? -100 : yOf(next) + GAP / 2;
+  const leaving = [...map.querySelectorAll('#fog g[data-x]')].filter(c => +c.dataset.y > edge - 30);
+  map.querySelector('#fog > rect')?.setAttribute('height', Math.max(0, edge - 60));
+  leaving.forEach(c => { const at = c.getBoundingClientRect(), side = at.x + at.width / 2 < innerWidth / 2 ? -1 : 1; c.firstElementChild.style.cssText = `transition: transform 1.6s ease-in .3s, opacity 1.6s ease-in .5s; transform: translateX(${side * (W / 2 + SIDE + 120)}px); opacity: 0;`; });
+  shown = done;
+  unlockStops(done);
+  setTimeout(nearRows, 700);
+  setTimeout(() => leaving.forEach(c => c.remove()), 2600);
+  return true;
+}
+
+// Tapping a stop opens its scene out of the circle: the landscape behind, Mama left, the area's host right.
+const scene = document.getElementById('scene');
+let from = '0px 0px', stopEl = null, closing = 0;
+// No name tags in the scene. The names are only read out by screen readers.
+const person = (key, name, side) => `<div class="person" style="${side}:max(3%, (100% - 100vw) / 2 + 3%);--tilt:${side === 'left' ? -25 : 25}deg">
+  <svg viewBox="0 0 130 150" role="img" aria-label="${name}">${portrait(key, 65, 75, 1)}</svg></div>`;
+let running = 0;
+function show(n) { // the Cookita place picture of this stop, moving, and it hops when poked
+  const cv = scene.querySelector('canvas'), ctx = cv.getContext('2d'), place = Backgrounds.make(n);
+  cv.setAttribute('aria-label', place.name + ': ' + place.place);
+  cv.onpointerdown = e => { const r = cv.getBoundingClientRect(); place.poke((e.clientX - r.left) / r.width * 360, (e.clientY - r.top) / r.height * 540); };
+  let last = 0;
+  const paint = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; ctx.setTransform(2, 0, 0, 2, 0, 0); place.draw(ctx, dt); running = requestAnimationFrame(paint); };
+  cancelAnimationFrame(running);
+  ctx.setTransform(2, 0, 0, 2, 0, 0); place.draw(ctx, 0);
+  // Fill the room above and beside the picture with the colour of its sky.
+  scene.style.background = `rgb(${ctx.getImageData(2, 2, 1, 1).data.slice(0, 3).join(',')})`;
+  running = requestAnimationFrame(paint);
+}
+// Stops whose play button starts a level (stop index: dish id on the board). The level needs the page served over http.
+// In the order of STOPS.
+const LEVELS = ['P21','P15','P3','P2','P5','P1','P11','P4','P18','P14','P16','P9','P17','P19','P12','P10','P20'];
+// Map song on the map, menu song in a stop's scene, silence in a level (it plays the dish's own song).
+// The leaving song drops away fast, then the next one fades in slowly. Browsers only let music start after a first tap or key.
+const FILES = {map: 'M9', bossa: 'M54', cuban: 'M45', town: 'M7'};
+const SONGS = Object.fromEntries(Object.keys(FILES).map(k => [k, new Audio()]));
+// Over http each song is fetched whole: four streaming audio tags held connections open and one song never loaded.
+for (const [k, id] of Object.entries(FILES)) {
+  const url = `../board/audio/${id}.mp3`;
+  if (location.protocol !== 'file:') fetch(url).then(r => r.blob()).then(b => { SONGS[k].src = URL.createObjectURL(b); });
+  else SONGS[k].src = url;
+}
+// Henrik's picks: Latin Dish Pigs where the picture has buildings (city stops and Mofongo's old town), BossaBossa and Cuban Sandwich take turns elsewhere.
+const inTown = i => STOPS[i][1] === 'city' || STOPS[i][0] === 'Mofongo';
+const menuSong = i => inTown(i) ? 'town' : STOPS.slice(0, i).filter((_, k) => !inTown(k)).length % 2 ? 'cuban' : 'bossa';
+SONGS.town.addEventListener('loadedmetadata', () => { SONGS.town.currentTime = 7.66; }, {once: true}); // past its quiet intro
+const OUT = 300, IN = 1200, LOUD = .6, level = {map: 0, bossa: 0, cuban: 0, town: 0}, gain = {};
+for (const a of Object.values(SONGS)) { a.loop = true; a.volume = 0; }
+let wanted = SKIP_MENU ? 'map' : 'bossa', heard = false; // the main menu plays BossaBossa
+// Loudness from the menu's Options, 0 to 1. Levels use the same two nodes (audioContext.cookita, see out() in board/toys.js).
+const volume = {music: 1, fx: 1};
+try { const v = JSON.parse(localStorage.getItem('cookita-volume')); for (const k in volume) if (v?.[k] >= 0 && v[k] <= 1) volume[k] = v[k]; } catch {}
+function setVolume(k, v) {
+  volume[k] = v;
+  try { localStorage.setItem('cookita-volume', JSON.stringify(volume)); } catch {}
+  if (audioContext) audioContext.cookita[k].gain.value = v;
+  else if (k === 'music') for (const key in SONGS) setLevel(key, level[key]);
+}
+var audioContext; // var: the level page reads it as parent.audioContext
+const setLevel = (key, v) => { level[key] = v; const g = LOUDNESS.songs[FILES[key]] / LOUD; // every song equally loud (board/levels.js)
+  if (gain[key]) gain[key].gain.value = v * g; else SONGS[key].volume = Math.min(1, v * g * volume.music); };
+function music(name = wanted) { wanted = name; }
+setInterval(() => {
+  if (!heard || document.hidden) return;
+  for (const [key, a] of Object.entries(SONGS)) {
+    // The wanted song waits until the others are silent.
+    const clear = Object.keys(SONGS).every(k => k === wanted || !level[k]);
+    const goal = key === wanted && clear ? LOUD : 0, step = LOUD * 40 / (goal > level[key] ? IN : OUT);
+    if (goal && a.paused) a.play().catch(() => {});
+    if (level[key] !== goal) setLevel(key, goal > level[key] ? Math.min(goal, level[key] + step) : Math.max(goal, level[key] - step));
+    else if (!goal && !a.paused) a.pause();
+  }
+}, 40);
+function unlockMusic() {
+  if (heard) return;
+  heard = true;
+  // iPhones ignore an audio element's volume, so over http the songs run through gain nodes.
+  if (location.protocol !== 'file:') {
+    const ac = audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    ac.resume();
+    soundBus(ac, volume);
+    for (const [key, a] of Object.entries(SONGS)) { gain[key] = ac.createGain(); gain[key].gain.value = 0; ac.createMediaElementSource(a).connect(gain[key]).connect(ac.cookita.music); a.volume = 1; }
+  }
+  for (const a of Object.values(SONGS)) a.play().catch(() => {}); // both allowed by this tap; the silent one is paused right after
+}
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockMusic, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) for (const [key, a] of Object.entries(SONGS)) { a.pause(); setLevel(key, 0); } });
+// Height of the notch or the home bar. A frame can't ask for it itself, so the level gets it in its address.
+const edge = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+function open(e) {
+  const g = e.target.closest('.stop');
+  if (!g) return;
+  if (g.classList.contains('locked')) return refuse(g);
+  hint.textContent = '';
+  const i = +g.dataset.i, [name, place, level] = STOPS[i], host = HOSTS.filter(h => h[0] <= i).pop();
+  const r = g.querySelector('circle').getBoundingClientRect();
+  clearTimeout(closing); // a close still running must not hide the scene that opens now
+  from = `${r.x + r.width / 2}px ${r.y + r.height / 2}px`; stopEl = g;
+  scene.innerHTML = `<div class="stage"><canvas width="720" height="1080" role="img"></canvas>` + person('Mama', tr('You'), 'left') + person(host[1], tr(host[2]), 'right') + `</div><button id="back" aria-label="${tr('Back to the map')}">✕</button><h1 id="dish">${i + 1}. ${name}<small>${tr(level)} · ${tr(place)}</small></h1><button id="play" aria-label="${tr('Play')} ${name}"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 10L54 32L18 54Z" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="5" stroke-linejoin="round"/></svg></button>`;
+  show(i + 1);
+  music(menuSong(i));
+  document.getElementById('play').onclick = () => {
+    if (document.getElementById('level')) return;
+    moveTo(i); settle(); // she stands where you played last
+    cancelAnimationFrame(running);
+    music(null);
+    audioContext?.resume();
+    scene.insertAdjacentHTML('beforeend', `<iframe id="level" title="${name}" allow="autoplay" src="../board/play.html?g=${LEVELS[i]}&lang=${tr.lang}&top=${edge('--top')}&low=${edge('--low')}"></iframe>`);
+  };
+  scene.style.clipPath = `circle(${r.width / 2}px at ${from})`;
+  scene.hidden = false;
+  scene.getBoundingClientRect(); // apply the small circle before growing it
+  scene.style.clipPath = `circle(150% at ${from})`;
+  document.getElementById('back').onclick = close;
+  document.getElementById('back').focus({preventScroll: true});
+}
+function close() {
+  const level = document.getElementById('level');
+  if (level) { level.contentWindow.Toys?.stop(); level.remove(); music(menuSong(+stopEl.dataset.i)); show(+stopEl.dataset.i + 1); return; }
+  music('map');
+  setTimeout(advance, 600);
+  scene.style.clipPath = `circle(0px at ${from})`;
+  closing = setTimeout(() => { scene.hidden = true; cancelAnimationFrame(running); stopEl.focus({preventScroll: true}); }, 560);
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && !scene.hidden) close(); });
+map.addEventListener('click', open);
+map.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); open(e); } });
+draw(9); // beach width 20, picked by Henrik
+drawFog(shown = done);
+settle();
+requestAnimationFrame(nearRows);
+let lastWidth = innerWidth;
+function redraw() { draw(9); drawFog(shown = done); settle(); nearRows(); }
+addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; redraw(); } });
+scrollToStop(at, 'auto');
+</script>
+<script src="credits.js"></script>
+<script src="clicks.js"></script>
+<script src="menu.js"></script>
+</html>

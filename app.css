@@ -1,0 +1,5 @@
+/* Only in the phone app: fonts from the app itself (it works offline), and no web page behaviour. */
+@font-face { font-family: Chango; src: url(fonts/chango.woff2) format('woff2'); }
+@font-face { font-family: Nunito; font-weight: 800; src: url(fonts/nunito-800.woff2) format('woff2'); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(fonts/nunito-900.woff2) format('woff2'); }
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }

@@ -1,0 +1,8 @@
+/* A level on the whole screen: the game's canvas and the 3, 2, 1. Used by play.html and phone/index.html. */
+#cv{display:block;margin:auto;height:100%;width:min(100%,56vh);touch-action:none}
+#count{position:fixed;inset:0;display:grid;place-items:center;background:rgba(74,27,12,.55);touch-action:none}
+#count b{font:900 min(48vw,30vh)/1 Nunito,ui-rounded,system-ui,sans-serif;color:#FFF3D6;-webkit-text-stroke:.07em #4A1B0C;paint-order:stroke fill;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+#count i{font:800 20px Nunito,ui-rounded,system-ui,sans-serif;color:#FFF3D6}
+#count[hidden]{display:none}
+@keyframes pop{from{scale:1.7;opacity:0}}
+@media (prefers-reduced-motion:reduce){#count b{animation:none}}

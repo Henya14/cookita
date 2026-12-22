@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cookita level</title>
+<link rel="stylesheet" href="../app.css">
+<link rel="stylesheet" href="level.css">
+<style>html,body{margin:0;height:100%}html{background:linear-gradient(#FFC257 50%,#FFB84D 50%)}html.dark{background:linear-gradient(rgba(74,27,12,.45),rgba(74,27,12,.45)),linear-gradient(#FFC257 50%,#FFB84D 50%)}body{box-sizing:border-box}@media (min-aspect-ratio:3/5){html{background:#FFB84D}html.dark{background:linear-gradient(rgba(74,27,12,.45),rgba(74,27,12,.45)),#FFB84D}}</style>
+<canvas id="cv" aria-label="Cooking game"></canvas>
+<div id="count" role="status" hidden></div>
+<script src="../app-level.js"></script>
+<script src="levels.js"></script>
+<script src="sfx.js"></script>
+<script src="lang.js"></script>
+<script src="words.js"></script>
+<script src="cast.js"></script>
+<script src="toys.js"></script>
+<script src="dishes.js"></script>
+<script src="countsounds.js"></script>
+<script src="level.js"></script>
+<script>
+// One whole dish, full screen: play.html?g=P21. dishes.js is written by dishes.py.
+// top, low: room for the notch and the home bar, from the map page. The dark 3, 2, 1 still covers the whole screen.
+{ const q = new URLSearchParams(location.search); document.body.style.padding = `${+q.get('top') || 0}px 0 ${+q.get('low') || 0}px`; }
+const d = DISHES[new URLSearchParams(location.search).get('g')];
+// The map page hands over its sound, already allowed by the taps there, so the song starts after the 1 without another tap.
+let sound; try { sound = parent !== window && parent.audioContext; } catch {}
+if (d) playLevel(d, {canvas: document.getElementById('cv'), count: document.getElementById('count'), sound, audio: 'audio/', done: () => parent.postMessage('cookita-done', '*')});
+</script>
+</html>
