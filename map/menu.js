@@ -67,7 +67,7 @@ async function start() {
   await pause(1000);
   document.documentElement.classList.remove('menu');
   menu.hidden = true; cancelAnimationFrame(frame);
-  redraw(); scrollToStop(at, 'auto'); nearRows(); // the scroll bar is back, so the map may be a little narrower
+  redraw(); scrollToStop(at, 'auto'); Moving.run(true); // the scroll bar is back, so the map may be a little narrower
   music('map');
   await pause(150);
   black.style.transitionDuration = '1.1s'; black.classList.remove('on');
@@ -114,7 +114,7 @@ $('to-credits').onclick = e => openSheet('credits', e.currentTarget);
 menu.querySelectorAll('.shut').forEach(b => { b.onclick = closeSheet; });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
 
-if (SKIP_MENU) { menu.hidden = true; document.documentElement.classList.remove('menu'); }
+if (SKIP_MENU) { menu.hidden = true; document.documentElement.classList.remove('menu'); scrollToStop(at, 'auto'); Moving.run(true); }
 else {
   build();
   document.fonts.load('78px Chango', 'Cookita').then(() => { if (!menu.hidden) build(); }).catch(() => {}); // measured again once the logo font is there

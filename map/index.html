@@ -21,18 +21,14 @@
   #hint { position: fixed; z-index: 4; box-sizing: border-box; width: 220px; background: #FFF3D6; border: 4px solid #4A1B0C; border-radius: 18px; padding: 8px 10px; text-align: center; font-size: 15px; transform: translateY(-100%); pointer-events: none; transition: opacity .2s; }
   #hint:empty { display: none; } #hint b { display: block; font-size: 17px; }
   .cap { transition: transform .08s; } .stop:active .cap { transform: translateY(5px); }
-  .bob { animation: bob 2s ease-in-out infinite alternate; }
-  @keyframes bob { from { transform: translateY(calc(-1 * var(--lift))); } to { transform: translateY(var(--lift)); } }
-  .drift { animation: drift 60s linear infinite; }
-  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
-  @media (prefers-reduced-motion: reduce) { .bob, .drift { animation: none; } }
+  /* From back to front: the sea, the island, the clouds, Mama. moving.js paints the sea and the clouds. */
+  #world { position: relative; overflow: hidden; } #map { position: relative; }
+  #sea, #clouds, #front { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; }
   text { font-weight: 800; text-anchor: middle; fill: #4A1B0C; }
   .num { fill: #FFF3D6; stroke: #4A1B0C; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
   #card { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(340px, 90vw); box-sizing: border-box;
           background: #FFF3D6; border: 4px solid #4A1B0C; border-radius: 18px; padding: 12px; text-align: center; }
   #card b { font-size: 19px; display: block; }
-  @keyframes wv { to { transform: translateX(100px); } }
-  @media (prefers-reduced-motion: no-preference) { .wv { animation: wv linear infinite; } }
   #scene { position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; transition: clip-path .55s cubic-bezier(.6,0,.25,1); }
   #scene[hidden] { display: none; }
   .stage { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: min(112vw, 66.67vh); aspect-ratio: 2 / 3; }
@@ -52,12 +48,13 @@
   #play:focus-visible { outline: 5px solid #FFF3D6; outline-offset: 3px; }
   #level { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border: 0; }
   #back { z-index: 3; }
+  #scene.playing .person svg { animation-play-state: paused; } /* behind a level nothing moves */
   @media (prefers-reduced-motion: reduce) { #scene { transition: none; } }
 </style>
 <link rel="stylesheet" href="menu.css">
 <body>
 
-<svg id="map" role="img" aria-label="Island map with 17 dishes, start at the bottom"></svg>
+<div id="world"><canvas id="sea" aria-hidden="true"></canvas><svg id="map" role="img" aria-label="Island map with 17 dishes, start at the bottom"></svg><canvas id="clouds" aria-hidden="true"></canvas><svg id="front" aria-hidden="true"></svg></div>
 <div id="hint" role="status"></div>
 <div id="scene" role="dialog" aria-modal="true" aria-labelledby="dish" hidden></div>
 <main id="menu" aria-label="Cookita main menu">
@@ -73,6 +70,7 @@
 <script src="../board/lang.js"></script>
 <script src="../board/words.js"></script>
 <script src="../board/levels.js"></script>
+<script src="moving.js"></script>
 <script>
 const SKIP_MENU = new URLSearchParams(location.search).has('map'); // read before the map's script clears the address
 // --- copy of ../backgrounds/bg.js (change it there) ---
@@ -336,7 +334,7 @@ const HOSTS = [[0,'Surfer','Surfer'],[2,'Grandma','Grandma'],[5,'Mountain: marke
 const hostOf = i => HOSTS.filter(h => h[0] <= i).pop()[2];
 // A face of k times its size, centred on the head.
 const portrait = (key, x, y, k) => `<image href="${FACE[key]}" x="${x - 65 * k}" y="${y - 75 * k}" width="${130 * k}" height="${150 * k}"/>`;
-const map = document.getElementById('map');
+const map = document.getElementById('map'), front = document.getElementById('front');
 function draw(inner) {
 const GAP = 125, H = STOPS.length * GAP + 150;
 const yOf = i => H - 110 - i * GAP; // height of stop i
@@ -480,19 +478,14 @@ HOSTS.forEach(([i, key, english]) => {
 });
 // Open sea below the island (about a quarter of the screen), so the first stops sit higher, where the thumb is.
 const PAD = Math.round(clamp(innerHeight * .26 * (W + 2 * SIDE) / V, 130, 300));
-map.setAttribute('viewBox', `${-SIDE} 0 ${W + 2 * SIDE} ${H + PAD}`);
+for (const el of [map, front]) el.setAttribute('viewBox', `${-SIDE} 0 ${W + 2 * SIDE} ${H + PAD}`);
 // The sea: the Cookita logo's waves, smaller, in blue shades. Rows drift left and right in turn.
 const WAVES = ['#62BCE3', '#7FCDEA', '#ABE0F2', '#7FCDEA'];
-let sea = `<rect x="${-SIDE}" width="${W + 2 * SIDE}" height="${H + PAD}" fill="#4FAEDB"/>`;
-for (let row = 0, y = 16; y < H + PAD; row++, y += 46) {
-  const from = -200 - Math.ceil(SIDE / 100) * 100;
-  let d = `M${from} ${y}Q${from + 25} ${y - 12} ${from + 50} ${y}`;
-  for (let x = from + 100; x <= W + SIDE + 140; x += 50) d += `T${x} ${y}`;
-  sea += `<path class="wv" style="animation-direction:${row % 2 ? 'reverse' : 'normal'};animation-duration:${5 + row % 3 * 1.5}s" fill="${WAVES[row % 4]}" d="${d}V${y + 70}H${from}Z"/>`;
-}
-art = sea + art;
+const waves = [];
+for (let row = 0, y = 16; y < H + PAD; row++, y += 46) waves.push({y, col: WAVES[row % 4], dir: row % 2 ? -1 : 1, secs: 5 + row % 3 * 1.5});
 // Mama, the player, in front of the clouds. settle() puts her on her stop.
-map.innerHTML = art + `<g id="fog"></g><g id="mama">${portrait('Mama', 0, -45, .55)}</g>`;
+map.innerHTML = art + `<g id="fog"></g>`;
+front.innerHTML = `<g id="mama">${portrait('Mama', 0, -45, .55)}</g>`;
 drawFog = cloudsFor;
 view = {yOf, W, H, SIDE, GAP, PAD, unlockStops, pts};
 function unlockStops(done) { // stations and hosts in closed areas are hidden, not only covered by the clouds
@@ -508,9 +501,10 @@ function cloudsFor(done) {
   const next = HOSTS.map(h => h[0]).find(i => i > done);
   const g = map.querySelector('#fog');
   unlockStops(done);
-  if (next === undefined) { g.innerHTML = ''; return; }
+  if (next === undefined) { g.innerHTML = ''; Moving.setClouds([]); return; }
   const edge = yOf(next) + GAP / 2;
-  g.innerHTML = `<rect x="${-SIDE}" y="0" width="${W + 2 * SIDE}" height="${edge - 60}" fill="#F1F6FB"/>` + fogClouds(edge);
+  g.innerHTML = `<rect x="${-SIDE}" y="0" width="${W + 2 * SIDE}" height="${edge - 60}" fill="#F1F6FB"/>`;
+  Moving.setClouds(fogClouds(edge));
 }
 // A blanket: overlapping clouds in rows, every one bobbing up and down in its own random way.
 // The rows sit on one fixed grid, half a stop apart, so every area border falls exactly on a row. Opening an area
@@ -527,13 +521,13 @@ function fogClouds(edge) {
     const list = [], dir = k % 2 ? -1 : 1, length = Math.ceil((W + 2 * SIDE + 180) / 82) * 82;
     for (let j = 0; j * 82 < length; j++) {
       const x = -SIDE - 90 + (k % 2) * 41 + j * 82 + (dice(j, 0) - .5) * 12;
-      for (const copy of [0, -dir * length])
-        list.push(cloudAt(x + copy, y + (dice(j, 1) - .5) * 10, .98 + dice(j, 2) * .2, dice(j, 3) < .3 ? 3 : 0, dice(j, 4) < .5,
-          [dice(j, 5), 1.3 + dice(j, 6) * 1.9, 4 + dice(j, 7) * 9], SHADES[Math.floor(dice(j, 8) * SHADES.length)]));
+      // start, secs, lift: the bobbing. Where it starts (in turns), how fast, how high.
+      list.push({x, y: y + (dice(j, 1) - .5) * 10, k: .98 + dice(j, 2) * .2, shape: dice(j, 3) < .3 ? 3 : 0, mirrored: dice(j, 4) < .5,
+        start: dice(j, 5), secs: 1.3 + dice(j, 6) * 1.9, lift: 4 + dice(j, 7) * 9, shade: SHADES[Math.floor(dice(j, 8) * SHADES.length)]});
     }
-    rows.push(`<g class="row" data-y="${y}"><g class="drift" style="--to:${dir * length}px;animation-duration:${Math.round(length / (8 + dice(0, 9) * 5))}s">${list.join('')}</g></g>`);
+    rows.push({y, dir, length, secs: Math.round(length / (8 + dice(0, 9) * 5)), clouds: list});
   }
-  return rows.reverse().join(''); // top rows first, each lower row lies on the one above
+  return rows.reverse(); // top rows first, each lower row lies on the one above
 }
 // Henrik's cloud, from his drawing (cloud.svg): [x, y, rx, ry, outlined], painted in this order.
 const PUFFS = [[-36.0, 18.1, 34.9, 29.4, 1], [0.5, 20.1, 34.9, 29.4, 1], [36.0, 21.0, 34.9, 29.4, 1], [-12.4, 8.1, 34.9, 29.4, 0], [-21.5, -21.0, 34.9, 29.4, 1], [19.5, -21.9, 34.9, 29.4, 1], [-15.3, 3.9, 34.9, 29.4, 0], [9.8, -12.9, 34.9, 29.4, 0]];
@@ -545,20 +539,8 @@ const SHAPES = [
   [[6, -40, 32, 27, 1], ...PUFFS],
   [PUFFS[0], PUFFS[1], PUFFS[2], [16, -8, 30, 25, 1], [-16, -20, 42, 36, 1], [-4, 12, 40, 24, 0]],
 ];
-function cloudAt(x, y, k, shape, mirrored, [start, secs, lift], shade) { // the bobbing: where it starts (in turns), how fast, how high
-  const puffs = SHAPES[shape].map(([px, py, rx, ry, line]) => `<ellipse cx="${px}" cy="${py}" rx="${rx}" ry="${ry}" fill="${shade}"${line ? ' stroke="#000000" stroke-width="1.6" vector-effect="non-scaling-stroke"' : ''}/>`).join('');
-  return `<g transform="translate(${x} ${y}) scale(${mirrored ? -k : k} ${k})" data-x="${x}" data-y="${y}"><g><g class="bob" style="animation-duration:${secs.toFixed(2)}s;animation-delay:-${(start * 2 * secs).toFixed(2)}s;--lift:${lift.toFixed(1)}px">${puffs}</g></g></g>`;
+Moving.setMap({W, SIDE, height: H + PAD, waves, shapes: SHAPES});
 }
-}
-// Only the cloud rows near the screen are drawn, hundreds of moving clouds would make a phone stutter.
-function nearRows() {
-  const box = map.getBoundingClientRect(), k = box.width / map.viewBox.baseVal.width;
-  for (const row of map.querySelectorAll('#fog .row')) {
-    const y = box.top + row.dataset.y * k;
-    row.style.display = y > -innerHeight && y < 2 * innerHeight ? '' : 'none';
-  }
-}
-addEventListener('scroll', nearRows, {passive: true});
 // How many dishes are finished, kept in the browser. For trying it out: ?done=4 sets it, ?done=0 starts over.
 // at = the stop Mama stands on: the last one played, or the one that was just opened.
 let drawFog, view, done = 0, shown, at = 0;
@@ -575,7 +557,7 @@ addEventListener('message', e => {
 function moveTo(i) { at = i; try { localStorage.setItem('cookita-done', done); localStorage.setItem('cookita-at', at); } catch {} }
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = ms => new Promise(r => setTimeout(r, still.matches ? 0 : ms));
-const standAt = (x, y) => map.querySelector('#mama').setAttribute('transform', `translate(${x} ${y})`);
+const standAt = (x, y) => front.querySelector('#mama').setAttribute('transform', `translate(${x} ${y})`);
 function lock(open) { // stops up to index `open` can be played
   map.querySelectorAll('.stop').forEach(el => { const l = +el.dataset.i > open; el.classList.toggle('locked', l); el.setAttribute('aria-disabled', l); });
 }
@@ -637,15 +619,12 @@ addEventListener('scroll', () => { hint.textContent = ''; }, {passive: true});
 function reveal() {
   const opens = n => HOSTS.filter(h => h[0] <= n).length;
   if (opens(done) === opens(shown)) { shown = done; return false; }
-  const {yOf, W, H, SIDE, GAP, PAD, unlockStops} = view;
+  const {yOf, GAP, unlockStops} = view;
   const next = HOSTS.map(h => h[0]).find(i => i > done), edge = next === undefined ? -100 : yOf(next) + GAP / 2;
-  const leaving = [...map.querySelectorAll('#fog g[data-x]')].filter(c => +c.dataset.y > edge - 30);
   map.querySelector('#fog > rect')?.setAttribute('height', Math.max(0, edge - 60));
-  leaving.forEach(c => { const at = c.getBoundingClientRect(), side = at.x + at.width / 2 < innerWidth / 2 ? -1 : 1; c.firstElementChild.style.cssText = `transition: transform 1.6s ease-in .3s, opacity 1.6s ease-in .5s; transform: translateX(${side * (W / 2 + SIDE + 120)}px); opacity: 0;`; });
+  Moving.part(edge - 30);
   shown = done;
   unlockStops(done);
-  setTimeout(nearRows, 700);
-  setTimeout(() => leaving.forEach(c => c.remove()), 2600);
   return true;
 }
 
@@ -733,6 +712,7 @@ function open(e) {
   if (!g) return;
   if (g.classList.contains('locked')) return refuse(g);
   hint.textContent = '';
+  Moving.run(false); // the scene and the level cover the map
   const i = +g.dataset.i, [name, place, level] = STOPS[i], host = HOSTS.filter(h => h[0] <= i).pop();
   const r = g.querySelector('circle').getBoundingClientRect();
   clearTimeout(closing); // a close still running must not hide the scene that opens now
@@ -744,6 +724,7 @@ function open(e) {
     if (document.getElementById('level')) return;
     moveTo(i); settle(); // she stands where you played last
     cancelAnimationFrame(running);
+    scene.classList.add('playing');
     music(null);
     audioContext?.resume();
     scene.insertAdjacentHTML('beforeend', `<iframe id="level" title="${name}" allow="autoplay" src="../board/play.html?g=${LEVELS[i]}&lang=${tr.lang}&top=${edge('--top')}&low=${edge('--low')}"></iframe>`);
@@ -757,11 +738,11 @@ function open(e) {
 }
 function close() {
   const level = document.getElementById('level');
-  if (level) { level.contentWindow.Toys?.stop(); level.remove(); music(menuSong(+stopEl.dataset.i)); show(+stopEl.dataset.i + 1); return; }
+  if (level) { level.contentWindow.Toys?.stop(); level.remove(); scene.classList.remove('playing'); music(menuSong(+stopEl.dataset.i)); show(+stopEl.dataset.i + 1); return; }
   music('map');
   setTimeout(advance, 600);
   scene.style.clipPath = `circle(0px at ${from})`;
-  closing = setTimeout(() => { scene.hidden = true; cancelAnimationFrame(running); stopEl.focus({preventScroll: true}); }, 560);
+  closing = setTimeout(() => { scene.hidden = true; Moving.run(true); cancelAnimationFrame(running); stopEl.focus({preventScroll: true}); }, 560);
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && !scene.hidden) close(); });
 map.addEventListener('click', open);
@@ -769,9 +750,8 @@ map.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault
 draw(9); // beach width 20, picked by Henrik
 drawFog(shown = done);
 settle();
-requestAnimationFrame(nearRows);
 let lastWidth = innerWidth;
-function redraw() { draw(9); drawFog(shown = done); settle(); nearRows(); }
+function redraw() { draw(9); drawFog(shown = done); settle(); Moving.draw(); }
 addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; redraw(); } });
 scrollToStop(at, 'auto');
 </script>
