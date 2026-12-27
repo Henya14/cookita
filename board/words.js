@@ -22,6 +22,7 @@ window.WORDS = {
 'Flare-up!': ['¡Llamarada!', 'Stichflamme!', 'Fellobban!'],
 'The heat drops!': ['¡Baja el fuego!', 'Die Hitze fällt!', 'Csökken a hő!'],
 'Tap to go on': ['Toca para seguir', 'Tippe, um weiterzumachen', 'Koppints a folytatáshoz'],
+'Loading…': ['Cargando…', 'Lädt…', 'Betöltés…'],
 'Loading… # %': ['Cargando… # %', 'Lädt… # %', 'Betöltés… # %'],
 'Tap to start': ['Toca para empezar', 'Tippe zum Starten', 'Koppints a kezdéshez'],
 'The music could not be loaded.': ['No se pudo cargar la música.', 'Die Musik konnte nicht geladen werden.', 'A zenét nem sikerült betölteni.'],

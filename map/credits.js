@@ -125,7 +125,8 @@ const CREDITS = [
    "\"smashing beans.wav\" by swordofkings128, https://freesound.org/people/swordofkings128/sounds/457222/, CC0 1.0",
    "\"Squeezing tomato 2.wav\" by Wax_vibe, https://freesound.org/people/Wax_vibe/sounds/635873/, CC0 1.0",
    "\"metallic scrape - wooden spoon on pot bottom.wav\" by chonkdonk, https://freesound.org/people/chonkdonk/sounds/617680/, CC0 1.0",
-   "\"metallic hit - wooden spoon on pot bottom muted.wav\" by chonkdonk, https://freesound.org/people/chonkdonk/sounds/618292/, CC0 1.0"
+   "\"metallic hit - wooden spoon on pot bottom muted.wav\" by chonkdonk, https://freesound.org/people/chonkdonk/sounds/618292/, CC0 1.0",
+   "Cozy UI Sounds by Spaceyyy, https://hiimspaceyyy.itch.io/cozy-ui-sounds, used under the creator's royalty-free terms"
   ]
  ],
  [

@@ -62,23 +62,25 @@ async function start() {
   leaving = true; const me = ++trip; click('open');
   menu.classList.add('leaving');
   music(null); // the menu song leaves with the waves
+  black.firstElementChild.hidden = false; // the loading picture. Its movement goes on even while the map is being prepared
   await pause(still.matches ? 0 : 1300);
   black.classList.add('on');
   await pause(1000);
   if (me !== trip) return;
   document.documentElement.classList.remove('menu');
   menu.hidden = true; cancelAnimationFrame(frame);
-  redraw(); celebrated = done; scrollToStop(at, 'auto'); Moving.run(true); // the scroll bar is back, so the map may be a little narrower
+  refresh(); celebrated = done; scrollToStop(at, 'auto'); Moving.run(true); // the scroll bar is back, so the map may be a little narrower
   music('map');
   await pause(150);
   black.style.transitionDuration = '1.1s'; black.classList.remove('on');
+  setTimeout(() => { if (me === trip) black.firstElementChild.hidden = true; }, 1200);
 }
 
 // From the map, a kitchen or a game back to the main menu: fade to black, tidy up, and the menu starts from its first picture.
 let trip = 0, going = false;
 async function toMenu() {
   if (going || Strips.busy) return; // a double tap goes once
-  going = true; trip++;
+  going = true; trip++; black.firstElementChild.hidden = true;
   music(null); black.style.transitionDuration = '.5s'; black.classList.add('on');
   await pause(550);
   const level = $('level');
@@ -166,6 +168,7 @@ const words = () => {
   document.querySelectorAll('.shut').forEach(b => b.setAttribute('aria-label', tr('Close')));
   $('gear').setAttribute('aria-label', tr($('level') ? 'Pause' : 'Settings')); Offline.say(); $('back')?.setAttribute('aria-label', tr('Back to the map'));
   $('lang-next').querySelector('span').textContent = NAMES[tr.lang]; $('lang-next').setAttribute('aria-label', `${tr('Language')}: ${NAMES[tr.lang]}`);
+  black.querySelector('b').textContent = tr('Loading…');
   $('idea').textContent = tr('Idea and island drawing');
   $('langs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === tr.lang));
 };
@@ -174,8 +177,9 @@ $('lang-next').onclick = () => speak(tr.all[(tr.all.indexOf(tr.lang) + 1) % tr.a
 function speak(l) {
   if (l === tr.lang) return;
   tr.lang = l; const level = $('level')?.contentWindow; if (level?.tr) level.tr.lang = l;
-  click('tap'); words(); redraw();
+  click('tap'); words(); nameHosts();
 }
+black.querySelector('svg').innerHTML = portrait('joy', 65, 75, 1);
 words();
 $('start').onclick = start;
 $('to-options').onclick = e => { Offline.open(); openSheet('options', e.currentTarget); };

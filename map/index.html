@@ -84,7 +84,7 @@
     <div class="kinds" role="group" aria-labelledby="feedback-h"><button data-k="bug" data-t>Problem</button><button data-k="idea" data-t>Idea</button><button data-k="balance" data-t>Too easy or hard</button></div>
     <textarea maxlength="2000"></textarea><p data-t>We get your text, the dish and the language. Please write nothing private.</p>
     <button class="send" data-t>Send</button><p role="status"></p></section></div>
-<div id="black"></div>
+<div id="black"><div class="wait" hidden><svg viewBox="0 0 130 150" aria-hidden="true"></svg><b role="status"></b></div></div>
 <script src="../board/lang.js"></script>
 <script src="../board/words.js"></script>
 <script src="../board/levels.js"></script>
@@ -365,23 +365,27 @@ const STAR = 'M0 -10L2.9 -4L9.5 -3.1L4.8 1.5L5.9 8.1L0 5L-5.9 8.1L-4.8 1.5L-9.5 
 const starRow = i => { const n = best[LEVELS[i]]; return n ? [0, 1, 2].map(k => `<path class="star" style="--k:${k}" transform="translate(${(k - 1) * 21} ${k === 1 ? 2 : 0})" d="${STAR}" fill="${k < n ? '#FFD166' : '#E9CFA0'}" stroke="#4A1B0C" stroke-width="2.5" stroke-linejoin="round"/>`).join('') : ''; };
 const starSign = i => best[LEVELS[i]] ? `<svg class="won" viewBox="-34 -12 68 26" role="img" aria-label="${tr(`${best[LEVELS[i]]} of 3 stars`)}">${starRow(i)}</svg>` : '';
 const map = document.getElementById('map'), front = document.getElementById('front');
+let shoreLine = null; // measured points along ISLAND: slow to measure, and the same at every width
+let drawnAt = 0; // the page width the map was drawn for
 function draw(inner) {
 const GAP = 158, H = STOPS.length * GAP + 150;
 const yOf = i => H - 110 - i * GAP; // height of stop i
 // On a phone the map is 360 wide. On a bigger screen only the width grows: stops and text keep their size.
 const SLIM = .98; // how wide the island is: 1 = the drawing, smaller = more ocean
-const V = document.documentElement.clientWidth, W = V > 700 ? Math.min(760, V - 40) : 360, K = W / 360;
+const V = drawnAt = document.documentElement.clientWidth, W = V > 700 ? Math.min(760, V - 40) : 360, K = W / 360;
 // The island sits in the middle; SIDE is the extra sea left and right, so the ocean always fills the screen.
 const SIDE = Math.max(0, (V / (V > 700 ? 1 : Math.min(420, V) / 360) - W) / 2);
 
 // Henrik's island (drawn wide), turned upright: its left end is at the bottom, its top side on the left.
 const ISLAND = 'M203 313Q220 285 255 278Q290 270 309 221L410 168C415 145 680 135 721 123C760 105 990 98 1010 104C1090 122 1190 135 1253 198Q1300 170 1384 142C1500 215 1480 280 1522 353C1545 390 1510 520 1503 558C1495 595 1360 620 1275 630C1180 628 1030 648 1000 603C960 535 890 515 830 516C760 520 730 560 620 600C540 628 500 648 465 648C425 648 400 635 393 590C385 540 425 493 388 493C340 493 290 535 245 527C200 518 198 505 212 455C220 420 222 410 232 397C240 380 215 335 203 313Z';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-probe.setAttribute('d', ISLAND);
-const total = probe.getTotalLength();
-const shore = Array.from({length: 700}, (_, i) => {
-  const q = probe.getPointAtLength(total * i / 700);
+if (!shoreLine) {
+  const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  probe.setAttribute('d', ISLAND);
+  const total = probe.getTotalLength();
+  shoreLine = Array.from({length: 700}, (_, i) => probe.getPointAtLength(total * i / 700));
+}
+const shore = shoreLine.map((q, i) => {
   // Turned upright the island gets very long and thin, so bays and bumps are drawn deeper than to scale.
   const w = clamp((q.y - 250) / 250, 0, 1);
   const x = (1 - w) * (58 + (q.y - 190) * .62) + w * (292 + (q.y - 560) * .8);
@@ -395,10 +399,13 @@ const shore = Array.from({length: 700}, (_, i) => {
 const coast = 'M' + [...shore, ...shore.slice(0, 4)].map(q => q.join(' ')).join('L');
 // Left and right shore at one height (the widest stretch of land there).
 function land(y) {
-  const xs = shore.flatMap(([x1, y1], i) => {
-    const [x2, y2] = shore[(i + 1) % shore.length];
-    return (y1 <= y) !== (y2 <= y) ? [x1 + (x2 - x1) * (y - y1) / (y2 - y1)] : [];
-  }).sort((a, b) => a - b);
+  const xs = []; // asked thousands of times while the scenery is placed: a plain loop
+  for (let i = 0, a = shore[0]; i < shore.length; i++) {
+    const b = shore[(i + 1) % shore.length];
+    if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]));
+    a = b;
+  }
+  xs.sort((a, b) => a - b);
   let best = [60 * K, 300 * K], width = 0;
   for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > width) { width = xs[i + 1] - xs[i]; best = [xs[i], xs[i + 1]]; }
   return best;
@@ -672,7 +679,7 @@ async function getSong(k, part) {
 }
 const firstSong = SKIP_MENU ? 'map' : 'bossa';
 // The loading screen also waits for the files of a level, so the first dish opens at once. sfx.js, the sounds, is nearly all of their weight.
-const SOUNDS = 2339991; // bytes of board/sfx.js, only for the percentage
+const SOUNDS = 2342529; // bytes of board/sfx.js, only for the percentage
 const part = { song: 0, level: 0 }, count = (k, v) => { part[k] = Math.min(1, v); songPart = part.song * .5 + part.level * .5; };
 async function levelFiles() {
   const files = ['play.html', 'toys.js', 'cast.js', 'countsounds.js', 'level.js', 'level.css'].map(f => fetch('../board/' + f).then(r => r.arrayBuffer()));
@@ -794,6 +801,10 @@ draw(9); // beach width 20, picked by Henrik
 drawFog(shown = done);
 settle();
 let lastWidth = innerWidth;
+// Another language: only the names for screen readers change on the map.
+function nameHosts() { map.querySelectorAll('.host').forEach(el => el.setAttribute('aria-label', tr(HOSTS.find(h => h[0] === +el.dataset.i)[2]))); }
+// The map as it is stored now. It is only built again when the page has another width: that takes seconds on an old phone.
+function refresh() { if (drawnAt !== document.documentElement.clientWidth) return redraw(); drawFog(shown = done); settle(); Moving.draw(); }
 function redraw() { draw(9); drawFog(shown = done); settle(); Moving.draw(); if (stopEl) stopEl = map.querySelector(`.stop[data-i="${stopEl.dataset.i}"]`); }
 addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; redraw(); } });
 scrollToStop(at, 'auto');

@@ -1,5 +1,6 @@
 // Feedback goes to the small server that Energiewende uses too (tools/feedback-worker in that repository). It must know the name "cookita".
-{
+// A function of its own, not just { }: from a plain block its functions leak out, and its show() once replaced the one that paints the kitchen.
+(() => {
 const URL_ = 'https://energiewende-feedback.henrikeloe.workers.dev', DRAFT = 'cookita-feedback';
 const $ = id => document.getElementById(id), box = $('feedback'), text = box.querySelector('textarea'), send = box.querySelector('.send'), status = box.querySelector('[role=status]'), kinds = [...box.querySelectorAll('[data-k]')];
 let kind = 'bug', sending = false, note = '', id = '', idFor = '', back = false;
@@ -36,4 +37,4 @@ $('to-feedback').onclick = () => show(true);
 $('say-it').onclick = e => { $('to-options').click(); show(false); };
 const shut = box.querySelector('.shut'), closeAll = shut.onclick; // from the settings back to the settings, from the main menu back to the menu
 shut.onclick = e => { if (!back) return closeAll(e); box.hidden = true; $('options').hidden = false; $('to-feedback').focus(); };
-}
+})();

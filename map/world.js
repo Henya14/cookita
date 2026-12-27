@@ -134,10 +134,11 @@ window.World = ({W, K, H, SIDE, PAD, GAP, yOf, pts, land, coast, legs, clamp, in
     spots.push([px, py - 8, 44], [px, py - 48, 36]);
   });
   const way = document.createElementNS('http://www.w3.org/2000/svg', 'path'); way.setAttribute('d', legs.join(''));
-  const steps = Array.from({length: 700}, (_, i) => way.getPointAtLength(way.getTotalLength() * i / 699));
+  const wayLong = way.getTotalLength(); // asked once: asking for every point took seconds on a phone
+  const steps = Array.from({length: 700}, (_, i) => way.getPointAtLength(wayLong * i / 699));
   const riverPath = document.createElementNS('http://www.w3.org/2000/svg', 'path'); riverPath.setAttribute('d', river);
   for (let i = 0; i <= 14; i++) { const v = riverPath.getPointAtLength(riverPath.getTotalLength() * i / 14); steps.push(v, {x: v.x, y: v.y + 9}); }
-  const free = (x, y, r, edge) => { const [l, rt] = land(y); return x - r > l + edge && x + r < rt - edge && steps.every(s => Math.hypot(s.x - x, s.y - y) > r + 9 && Math.hypot(s.x - x, s.y - y + r) > r + 6) && spots.every(s => Math.hypot(s[0] - x, s[1] - y + r * .5) > s[2] + r * .7); };
+  const free = (x, y, r, edge) => { const [l, rt] = land(y); return x - r > l + edge && x + r < rt - edge && steps.every(s => Math.abs(s.y - y) > 2 * r + 9 || Math.hypot(s.x - x, s.y - y) > r + 9 && Math.hypot(s.x - x, s.y - y + r) > r + 6) && spots.every(s => Math.hypot(s[0] - x, s[1] - y + r * .5) > s[2] + r * .7); };
   const pick = list => list[Math.floor(rnd() * list.length)];
   const scatter = (how, from, to, n, r, draw, edge = 24) => { const bot = Math.min(H - 40, yOf(from - .5)), top = yOf(to - .5); let got = 0;
     for (let t = 0; t < 900 * K && got < Math.round(n * K); t++) { const x = rnd() * W, y = Math.max(100, top + 12) + rnd() * (bot - Math.max(100, top + 12) - 4); if (!free(x, y, r, edge)) continue; spots.push([x, y, r * .8]); put(x, y, draw(), how); got++; } };
