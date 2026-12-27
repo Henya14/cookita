@@ -5,8 +5,20 @@
 <title>Cocinita</title>
 <meta name="claude:search" content="A cozy cooking rhythm game for phone and computer. You travel across a Latin American island, cook 17 dishes step by step to music (cut, stir, fry, pour, shake) and earn up to three stars. Colourful hand-drawn cartoon look with orange waves. In Spanish, English, German and Hungarian.">
 <meta name="description" content="A cozy cooking game: 17 Latin American dishes, cooked to music.">
-<style>html,body{margin:0;height:100%;background:#FF9F1C;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+<style>html,body{margin:0;height:100%;background:#FF9F1C;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#first{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#FF9F1C;color:#4A1B0C;font:800 24px/1.2 Nunito,system-ui,sans-serif;pointer-events:none;transition:opacity .25s}#first.off{opacity:0}
+#first svg{width:150px;transform-origin:50% 80%;animation:first .8s ease-in-out infinite alternate}@keyframes first{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}@media(prefers-reduced-motion:reduce){#first svg{animation:none}}</style>
 <!-- The game to share: the same files as the phone app, with this page as index.html. No votes, nothing is stored outside the player's own browser. -->
+<!-- Shown at once, from this small page alone, until the menu with its own percentage is there. Before, the screen stayed empty that long. -->
+<div id="first" role="status"><svg viewBox="0 0 150 110" aria-hidden="true" stroke="#4A1B0C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M52 26q-9-8 0-17M75 24q-9-8 0-17M98 26q-9-8 0-17" fill="none" stroke="#FFF3D6"/><path d="M18 56H6M132 56h12" fill="none" stroke-width="12"/><path d="M20 48h110v32q0 24-24 24H44q-24 0-24-24z" fill="#D9588F"/><path d="M16 46q0-8 8-8h102q8 0 8 8t-8 8H24q-8 0-8-8z" fill="#FFD166"/><path d="M36 68v12" fill="none" stroke="#FFF3D6"/></svg><b>Loading…</b></div>
+<script>{ // the same language as the game (board/lang.js)
+  let l; try { l = localStorage.getItem('cookita-lang'); } catch {}
+  const all = ['en', 'es', 'de', 'hu']; if (!all.includes(l)) l = (navigator.languages || [navigator.language || 'en']).map(x => x.slice(0, 2)).find(x => all.includes(x));
+  const box = document.getElementById('first'); box.lastChild.textContent = {es: 'Cargando…', de: 'Lädt…', hu: 'Betöltés…'}[l] || 'Loading…';
+  // The menu says when it is there (map/menu.js). onload below is the safety net, so this can never stay.
+  window.firstGone = () => { box.classList.add('off'); setTimeout(() => box.remove(), 300); };
+  addEventListener('message', e => { if (e.source === document.querySelector('iframe')?.contentWindow && e.data?.cookita === 'menu') firstGone(); });
+}</script>
 <iframe src="map/index.html" title="Cocinita" allow="autoplay; vibrate"></iframe>
-<script>document.querySelector('iframe').onload = e => e.target.contentWindow.focus();</script>
+<script>document.querySelector('iframe').onload = e => { firstGone(); e.target.contentWindow.focus(); };</script>
 </html>

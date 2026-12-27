@@ -216,4 +216,5 @@ else {
   addEventListener('resize', () => { if (!menu.hidden) build(); });
   frame = requestAnimationFrame(tick);
 }
+if (parent !== window) requestAnimationFrame(() => parent.postMessage({ cookita: 'menu' }, '*')); // the menu is drawn: the loading sign of the first page goes (index.html)
 }
