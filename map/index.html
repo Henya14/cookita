@@ -735,18 +735,20 @@ setInterval(() => {
   }
 }, 40);
 function unlockMusic() {
-  if (heard) return;
+  // Sound may still be asleep: the first try came too early, or a call put it to sleep. Every tap tries again, except in a paused game.
+  if (heard) { if (audioContext && audioContext.state !== 'running' && !window.cookitaPaused) audioContext.resume().catch(() => {}); return; }
   heard = true; nowPlaying();
   // iPhones ignore an audio element's volume, so over http the songs run through gain nodes.
   if (location.protocol !== 'file:') {
     const ac = audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    ac.resume();
+    ac.resume().catch(() => {});
     soundBus(ac, volume);
     for (const [key, a] of Object.entries(SONGS)) { gain[key] = ac.createGain(); gain[key].gain.value = 0; ac.createMediaElementSource(a).connect(gain[key]).connect(ac.cookita.music); a.volume = 1; }
   }
   for (const a of Object.values(SONGS)) a.play().catch(() => {}); // both allowed by this tap; the silent one is paused right after
 }
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockMusic, true);
+// A finger only counts for the browser once it lifts, so pointerdown alone is too early on a phone.
+for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(type, unlockMusic, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) for (const [key, a] of Object.entries(SONGS)) { a.pause(); setLevel(key, 0); } });
 // Height of the notch or the home bar. A frame can't ask for it itself, so the level gets it in its address.
 const edge = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
