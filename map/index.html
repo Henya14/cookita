@@ -2,12 +2,12 @@
 <html lang="en" class="menu">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cookita</title>
+<title>Cocinita</title>
 <link rel="stylesheet" href="../app.css">
 <script src="../app.js"></script>
 <style>
   :root { --top: env(safe-area-inset-top, 0px); --low: env(safe-area-inset-bottom, 0px); } /* the notch and the home bar of a phone; 0 in a browser window */
-  body { margin: 0; background: #4FAEDB; font-family: Nunito, system-ui, sans-serif; color: #4A1B0C; }
+  body { margin: 0; background: #4FB6E0; font-family: Nunito, system-ui, sans-serif; color: #4A1B0C; }
   html { overflow-y: scroll; }
   svg { display: block; width: 100%; }
   .stop { cursor: pointer; }
@@ -21,21 +21,27 @@
   #hint { position: fixed; z-index: 4; box-sizing: border-box; width: 220px; background: #FFF3D6; border: 4px solid #4A1B0C; border-radius: 18px; padding: 8px 10px; text-align: center; font-size: 15px; transform: translateY(-100%); pointer-events: none; transition: opacity .2s; }
   #hint:empty { display: none; } #hint b { display: block; font-size: 17px; }
   .cap { transition: transform .08s; } .stop:active .cap { transform: translateY(5px); }
-  /* From back to front: the sea, the island, the clouds, Mama. moving.js paints the sea and the clouds. */
+  /* From back to front: the sea, the island, what dances on it, the stops, the clouds, Mama. moving.js paints the sea, the dancers and the clouds. */
   #world { position: relative; overflow: hidden; } #map { position: relative; }
-  #sea, #clouds, #front { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; }
+  #sea, #ground, #dance, #clouds, #front { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; }
   text { font-weight: 800; text-anchor: middle; fill: #4A1B0C; }
   .num { fill: #FFF3D6; stroke: #4A1B0C; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
   #card { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(340px, 90vw); box-sizing: border-box;
           background: #FFF3D6; border: 4px solid #4A1B0C; border-radius: 18px; padding: 12px; text-align: center; }
   #card b { font-size: 19px; display: block; }
-  #scene { position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; transition: clip-path .55s cubic-bezier(.6,0,.25,1); }
+  #scene { position: fixed; inset: 0; z-index: 5; overflow: hidden; touch-action: none; }
   #scene[hidden] { display: none; }
+  #strips { position: fixed; inset: 0; z-index: 7; display: grid; grid-template-rows: repeat(8, 1fr); overflow: hidden; touch-action: none; } #strips[hidden] { display: none; }
+  #strips i { background: #4A1B0C; box-shadow: 0 1px #4A1B0C; opacity: 0; }
   .stage { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: min(112vw, 66.67vh); aspect-ratio: 2 / 3; }
   .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); }
   #scene h1 { position: absolute; top: calc(14px + var(--top)); left: 50%; transform: translateX(-50%); margin: 0; width: min(300px, calc(100% - 136px)); box-sizing: border-box; background: #FFF3D6;
               border: 4px solid #4A1B0C; border-radius: 18px; padding: 10px; text-align: center; font-size: 20px; }
-  #scene h1 small { display: block; font-size: 13px; }
+  #scene h1 small { display: block; font-size: 13px; } #scene h1 .tune { color: #B0183E; margin-top: 2px; }
+  #now { position: fixed; z-index: 4; left: 50%; bottom: calc(14px + var(--low)); transform: translate(-50%, 20px); opacity: 0; transition: opacity .5s, transform .5s; pointer-events: none; padding: 8px 14px; background: #FFF3D6; border: 4px solid #4A1B0C; border-radius: 18px; font-size: 15px; font-weight: 800; white-space: nowrap; } #now.on { opacity: 1; transform: translate(-50%, 0); }
+  #scene h1 .won { width: 104px; margin: 6px auto 0; overflow: visible; }
+  .pop .star { animation: star .45s calc(.25s + var(--k) * .22s) backwards; transform-box: fill-box; transform-origin: center; } @keyframes star { from { scale: 0; } 70% { scale: 1.5; } }
+  @media (prefers-reduced-motion: reduce) { .pop .star { animation: none; } }
   #back { position: absolute; top: calc(14px + var(--top)); left: 10px; width: 48px; height: 48px; border: 4px solid #4A1B0C; border-radius: 50%; background: #FFF3D6; color: #4A1B0C; font: 800 22px system-ui; cursor: pointer; }
   .person { position: absolute; bottom: 3%; width: 33%; pointer-events: none; }
   .person svg { display: block; width: 100%; max-width: none; overflow: visible; transform-origin: 50% 50%; /* the middle of the head */ transform: rotate(var(--tilt)); }
@@ -54,23 +60,39 @@
 <link rel="stylesheet" href="menu.css">
 <body>
 
-<div id="world"><canvas id="sea" aria-hidden="true"></canvas><svg id="map" role="img" aria-label="Island map with 17 dishes, start at the bottom"></svg><canvas id="clouds" aria-hidden="true"></canvas><svg id="front" aria-hidden="true"></svg></div>
+<div id="world"><canvas id="sea" aria-hidden="true"></canvas><svg id="ground" aria-hidden="true"></svg><canvas id="dance" aria-hidden="true"></canvas><svg id="map" role="img" aria-label="Island map with 17 dishes, start at the bottom"></svg><canvas id="clouds" aria-hidden="true"></canvas><svg id="front" aria-hidden="true"></svg></div>
 <div id="hint" role="status"></div>
 <div id="scene" role="dialog" aria-modal="true" aria-labelledby="dish" hidden></div>
-<main id="menu" aria-label="Cookita main menu">
-  <svg role="img" aria-label="Cookita: Mama rocks her head in the sunrise waves"></svg>
-  <div id="buttons"><button id="start" data-t>Play</button><button id="to-options" data-t>Options</button><button id="to-credits" data-t>Credits</button></div>
-  <section id="options" class="sheet" role="dialog" aria-modal="true" aria-labelledby="options-h" hidden><h2 id="options-h" data-t>Options</h2><button class="shut" aria-label="Close">✕</button>
-    <div id="langs" role="group" aria-labelledby="langs-h"><b id="langs-h" data-t>Language</b><button data-l="es" lang="es">Español</button><button data-l="en" lang="en">English</button><button data-l="de" lang="de">Deutsch</button></div>
-    <label><span data-t>Music</span> <output></output><input id="vol-music" type="range" min="0" max="100" step="5"></label>
-    <label><span data-t>Sound effects</span> <output></output><input id="vol-fx" type="range" min="0" max="100" step="5"></label></section>
+<main id="menu" aria-label="Cocinita main menu">
+  <svg role="img" aria-label="Cocinita: Mama rocks her head in the sunrise waves"></svg>
+  <div id="loading"><button id="wake" disabled><span></span></button><i></i></div>
+  <div id="buttons" hidden><button id="start" data-t>Play</button><button id="to-options" data-t>Settings</button><button id="to-credits" data-t>Credits</button></div>
+  <button id="lang-next"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4A1B0C" stroke-width="2.4"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12H21.5"/></svg><span></span></button>
+  <button id="say-it" data-t>Feedback</button>
   <section id="credits" class="sheet" role="dialog" aria-modal="true" aria-labelledby="credits-h" hidden><h2 id="credits-h" data-t>Credits</h2><button class="shut" aria-label="Close">✕</button><div class="roll" tabindex="0" role="region" aria-label="Credits list"></div></section>
 </main>
+<button id="gear"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" stroke="#4A1B0C" stroke-width="4" stroke-linecap="round"><path class="lines" d="M4 6H22M4 13H22M4 20H22"/><path class="pause" stroke-width="6" d="M8 5V21M18 5V21"/></svg></button>
+<div id="shade" hidden><section id="options" class="sheet" role="dialog" aria-modal="true" aria-labelledby="options-h"><h2 id="options-h" data-t>Settings</h2><button class="shut" aria-label="Close">✕</button>
+    <p id="paused" data-t>The game is paused.</p>
+    <div id="ways"><button id="go-on" data-t>Continue</button><button id="to-menu" data-t>Main menu</button></div>
+    <div id="langs" role="group" aria-labelledby="langs-h"><b id="langs-h" data-t>Language</b><button data-l="es" lang="es">Español</button><button data-l="en" lang="en">English</button><button data-l="de" lang="de">Deutsch</button><button data-l="hu" lang="hu">Magyar</button></div>
+    <label><span data-t>Music</span> <output></output><input id="vol-music" type="range" min="0" max="100" step="5"></label>
+    <label><span data-t>Sound effects</span> <output></output><input id="vol-fx" type="range" min="0" max="100" step="5"></label>
+    <button id="to-feedback" data-t>Feedback</button>
+    <div id="offline" hidden><button></button><p role="status"></p></div></section>
+  <section id="feedback" class="sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-h" hidden><h2 id="feedback-h" data-t>Feedback</h2><button class="shut" aria-label="Close">✕</button>
+    <div class="kinds" role="group" aria-labelledby="feedback-h"><button data-k="bug" data-t>Problem</button><button data-k="idea" data-t>Idea</button><button data-k="balance" data-t>Too easy or hard</button></div>
+    <textarea maxlength="2000"></textarea><p data-t>We get your text, the dish and the language. Please write nothing private.</p>
+    <button class="send" data-t>Send</button><p role="status"></p></section></div>
 <div id="black"></div>
 <script src="../board/lang.js"></script>
 <script src="../board/words.js"></script>
 <script src="../board/levels.js"></script>
+<script src="../board/dishes.js"></script>
+<script src="../pace.js"></script>
 <script src="moving.js"></script>
+<script src="world.js"></script>
+<script src="strips.js"></script>
 <script>
 const SKIP_MENU = new URLSearchParams(location.search).has('map'); // read before the map's script clears the address
 // --- copy of ../backgrounds/bg.js (change it there) ---
@@ -329,17 +351,25 @@ cv.width = 1040; cv.height = 1200; c.setTransform(8,0,0,8,520,600); face(0,0,4,0
 return out;
 })();
 // Who hosts which landscape: [first stop of the area (0 = stop 1), face, name].
+// Which level each stop starts (dish id on the board), in the order of STOPS.
+const LEVELS = ['P21','P15','P3','P2','P5','P1','P11','P4','P18','P14','P16','P9','P17','P19','P12','P10','P20'];
 const HOSTS = [[0,'Surfer','Surfer'],[2,'Grandma','Grandma'],[5,'Mountain: market friend','Market friend'],[6,'Jungle: forager','Forager'],
   [9,'City: DJ','DJ'],[11,'Beach: fisher','Fisher'],[12,'Curly guy','Curly guy'],[15,'Curly woman','Curly woman']];
 const hostOf = i => HOSTS.filter(h => h[0] <= i).pop()[2];
 // A face of k times its size, centred on the head.
 const portrait = (key, x, y, k) => `<image href="${FACE[key]}" x="${x - 65 * k}" y="${y - 75 * k}" width="${130 * k}" height="${150 * k}"/>`;
+// The best stars of every finished dish, kept by dish, not by place on the map: {P21: 3}.
+let best = {};
+try { best = JSON.parse(localStorage.getItem('cookita-stars')) || {}; } catch {}
+const STAR = 'M0 -10L2.9 -4L9.5 -3.1L4.8 1.5L5.9 8.1L0 5L-5.9 8.1L-4.8 1.5L-9.5 -3.1L-2.9 -4Z';
+const starRow = i => { const n = best[LEVELS[i]]; return n ? [0, 1, 2].map(k => `<path class="star" style="--k:${k}" transform="translate(${(k - 1) * 21} ${k === 1 ? 2 : 0})" d="${STAR}" fill="${k < n ? '#FFD166' : '#E9CFA0'}" stroke="#4A1B0C" stroke-width="2.5" stroke-linejoin="round"/>`).join('') : ''; };
+const starSign = i => best[LEVELS[i]] ? `<svg class="won" viewBox="-34 -12 68 26" role="img" aria-label="${tr(`${best[LEVELS[i]]} of 3 stars`)}">${starRow(i)}</svg>` : '';
 const map = document.getElementById('map'), front = document.getElementById('front');
 function draw(inner) {
-const GAP = 125, H = STOPS.length * GAP + 150;
+const GAP = 158, H = STOPS.length * GAP + 150;
 const yOf = i => H - 110 - i * GAP; // height of stop i
 // On a phone the map is 360 wide. On a bigger screen only the width grows: stops and text keep their size.
-const SLIM = .85; // how wide the island is: 1 = the drawing, smaller = more ocean
+const SLIM = .98; // how wide the island is: 1 = the drawing, smaller = more ocean
 const V = document.documentElement.clientWidth, W = V > 700 ? Math.min(760, V - 40) : 360, K = W / 360;
 // The island sits in the middle; SIDE is the extra sea left and right, so the ocean always fills the screen.
 const SIDE = Math.max(0, (V / (V > 700 ? 1 : Math.min(420, V) / 360) - W) / 2);
@@ -374,85 +404,20 @@ function land(y) {
   return best;
 }
 // Beach stops sit on the shore line; the others are placed between the two shores.
-const pts = STOPS.map(([, place, , x], i) => {
+const pts = STOPS.map(([, place], i) => {
+  const x = i % 2 ? 260 : 100;
   const y = H - 110 - i * GAP, [l, r] = land(y);
-  if (place === 'beach') return [clamp(x < 180 ? l + inner / 2 : r - inner / 2, 28, W - 28), y];
-  return [l + 40 + clamp((x - 80) / 200, 0, 1) * (r - l - 80), y];
+  const off = place === 'beach' ? 24 : 46 + (K - 1) * 60; // beach stops lie on the sand
+  return [x < 180 ? l + off : r - off, y];
 });
 
-const blob = (x, y, list, fill) => list.map(([dx, dy, rx, ry]) => `<ellipse cx="${x + dx}" cy="${y + dy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="#4A1B0C" stroke-width="3"/>`).join('');
-// Sand border as in the drawing: a wide stroke, with the land painted over its inner half.
-let art = `<path d="${coast}" fill="none" stroke="#4A1B0C" stroke-width="28" stroke-linejoin="round"/><path d="${coast}" fill="none" stroke="#FBD793" stroke-width="22" stroke-linejoin="round"/><path d="${coast}" fill="#E4F5D9" stroke="#4A1B0C" stroke-width="${inner ? 0 : 3}"/>`;
-// The travel line: one sweeping arc per leg, to the side with more room. Every leg only goes upwards, so none cross.
-const legs = pts.slice(1).map(([x, y], i) => {
-  const [px, py] = pts[i], dy = y - py, mx = (px + x) / 2, [ml, mr] = land(py + dy / 2);
-  const bend = (mr - mx > mx - ml ? 1 : -1) * 75;
-  const at = t => { const cy = py + dy * t, [l, r] = land(cy); return `${clamp(px + (x - px) * t + bend, l + 8, r - 8)} ${cy}`; };
-  return `M${px} ${py}C${at(.2)} ${at(.8)} ${x} ${y}`;
-});
-// Regions: each has its own ground colour, from one stop to another (0 = first stop), with wavy borders.
-const zone = (from, to, fill) => {
-  const top = to >= STOPS.length ? -20 : yOf(to) + GAP / 2, bot = from <= 0 ? H + 20 : yOf(from) + GAP / 2;
-  const edge = (y, xs) => xs.map(x => `${x} ${y + Math.sin(x / 38) * 14}`).join('L');
-  const xs = Array.from({length: Math.ceil(W / 10) + 1}, (_, i) => i * 10);
-  return `<path d="M${edge(top, xs)}L${edge(bot, [...xs].reverse())}Z" fill="${fill}"/>`;
-};
-art += `<clipPath id="isle"><path d="${coast}"/></clipPath><g clip-path="url(#isle)">`
-  + zone(0, 2, '#F6EFC0')    // coast
-  + zone(2, 5, '#C2E77C')    // fields and towns
-  + zone(5, 6, '#C9B3EC')    // mountains
-  + zone(6, 9, '#6FB552')    // jungle
-  + zone(9, 11, '#FFAE96')   // town
-  + zone(11, 12, '#F6EFC0')  // the beach at the encebollado
-  + zone(12, 15, '#FFAE96')  // town
-  + zone(15, 17, '#F6EFC0')  // far coast, the same sand as the first one
-  + `<path d="${coast}" fill="none" stroke="#FBD793" stroke-width="${inner * 2}" stroke-linejoin="round" opacity="${inner ? 1 : 0}"/></g><path d="${coast}" fill="none" stroke="#4A1B0C" stroke-width="${inner ? 0 : 3}"/>`;
-
-// Scenery. It keeps clear of the path, the stops and their name tags.
-const way = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-way.setAttribute('d', legs.join(''));
-const steps = Array.from({length: 900}, (_, i) => way.getPointAtLength(way.getTotalLength() * i / 899));
-const free = (x, y, r) => { const [l, rt] = land(y);
-  return x - r > l + 6 + inner && x + r < rt - 6 - inner && steps.every(q => Math.hypot(q.x - x, q.y - y) > r + 6)
-    && pts.every(([sx, sy]) => Math.hypot(sx - x, sy - y) > r + 30 && Math.hypot(sx - x, sy + 42 - y) > r + 30); };
-let seed = 7;
-const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const line = 'stroke="#4A1B0C" stroke-width="2.5" stroke-linejoin="round"';
-const peak = (x, y, r) => `<path d="M${x - r} ${y + r * .7}L${x} ${y - r}L${x + r} ${y + r * .7}Z" fill="#A58DC2" ${line}/>
-  <path d="M${x - r * .38} ${y - r * .35}L${x} ${y - r}L${x + r * .38} ${y - r * .35}L${x + r * .16} ${y - r * .18}L${x} ${y - r * .38}L${x - r * .18} ${y - r * .18}Z" fill="#FFFFFF" ${line}/>`;
-const tree = (x, y, r) => `<rect x="${x - r * .14}" y="${y}" width="${r * .28}" height="${r}" fill="#8A5A33" ${line}/>`
-  + [[-.45, 0], [.45, 0], [0, -.45]].map(([dx, dy]) => `<circle cx="${x + dx * r}" cy="${y + dy * r}" r="${r * .55}" fill="${rnd() < .5 ? '#2F8F2A' : '#3FA535'}" ${line}/>`).join('');
-const palm = (x, y, r) => `<path d="M${x} ${y + r}Q${x + r * .25} ${y} ${x} ${y - r * .4}" fill="none" stroke="#8A5A33" stroke-width="4" stroke-linecap="round"/>`
-  + [[-1, .1], [-.7, -.7], [.7, -.7], [1, .1]].map(([dx, dy]) => `<path d="M${x} ${y - r * .4}Q${x + dx * r * .5} ${y - r * .4 + dy * r - r * .45} ${x + dx * r} ${y - r * .4 + dy * r * .6}Q${x + dx * r * .45} ${y - r * .4 + dy * r * .25} ${x} ${y - r * .4}Z" fill="#3FA535" ${line}/>`).join('');
-const tuft = (x, y, r) => `<path d="M${x - r} ${y}q${r / 2} ${-r} ${r} 0q${r / 2} ${-r} ${r} 0" fill="none" stroke="#6BAA2E" stroke-width="2.5" stroke-linecap="round"/>`;
-const house = (x, y, r) => { const wall = ['#FFF3D6', '#9AD4F7', '#FF9DB8', '#FFD247', '#B4EA78'][Math.floor(rnd() * 5)];
-  return `<rect x="${x - r * .7}" y="${y - r * .2}" width="${r * 1.4}" height="${r}" fill="${wall}" ${line}/>
-  <path d="M${x - r * .9} ${y - r * .2}L${x} ${y - r}L${x + r * .9} ${y - r * .2}Z" fill="#EC5F3F" ${line}/>
-  <rect x="${x - r * .18}" y="${y + r * .3}" width="${r * .36}" height="${r * .5}" fill="#8A5A33" ${line}/>`; };
-// The big shapes behind the mountain and jungle stops.
-STOPS.forEach(([, place], i) => {
-  const [x, y] = pts[i];
-  if (place === 'mountain') art += peak(x - 40, y - 6, 40) + peak(x + 40, y - 2, 36) + peak(x, y - 24, 50);
-  if (place === 'jungle') art += [[-48, -14, 24], [46, -16, 24], [-30, -40, 20], [30, -42, 22], [-58, 18, 18], [58, 16, 18]].map(([dx, dy, r]) => tree(clamp(x + dx, 30, W - 30), y + dy, r)).join('');
-});
-const scatter = (from, to, n, size, draw) => {
-  const spots = [], top = yOf(to) + GAP / 2, bot = Math.min(H - 30, yOf(from) + GAP / 2);
-  for (let t = 0; t < 900 * K && spots.length < Math.round(n * K); t++) {
-    const x = 20 + rnd() * (W - 40), y = top + 20 + rnd() * (bot - top - 40), r = size * (.8 + rnd() * .4);
-    if (free(x, y, r) && spots.every(q => Math.hypot(q[0] - x, q[1] - y) > q[2] + r)) spots.push([x, y, r]);
-  }
-  art += spots.sort((a, b) => a[1] - b[1]).map(q => draw(...q)).join('');
-};
-scatter(0, 2, 5, 20, palm);
-scatter(2, 5, 14, 18, house);
-scatter(2, 5, 8, 9, tuft);
-scatter(5, 6, 6, 24, peak);
-scatter(6, 9, 26, 17, tree);
-scatter(9, 11, 9, 18, house);
-scatter(12, 15, 14, 18, house);
-scatter(11, 12, 5, 19, palm);
-scatter(15, 17, 7, 20, palm);
-art += legs.map(d => `<path class="leg" d="${d}" fill="none" stroke="#B5121F" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="11 9" visibility="hidden"/>`).join('');
+// The travel line swings from side to side. Every leg only goes upwards, so none cross.
+const legs = pts.slice(1).map(([x, y], i) => { const [px, py] = pts[i], dy = y - py; return `M${px} ${py}C${px} ${py + dy * .62} ${x} ${y - dy * .62} ${x} ${y}`; });
+// Open sea below the island (about a quarter of the screen), so the first stops sit higher, where the thumb is.
+const PAD = Math.round(clamp(innerHeight * .26 * (W + 2 * SIDE) / V, 130, 300));
+const {ground, things} = World({W, K, H, SIDE, PAD, GAP, yOf, pts, land, coast, legs, clamp, inner});
+document.getElementById('ground').innerHTML = ground + legs.map(d => `<path class="leg" d="${d}" fill="none" stroke="#B5121F" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="11 9" visibility="hidden"/>`).join('');
+let art = '';
 // Every stop is a cookie lying on the map. The icing shows the kind of place.
 const ICING = {beach: '#FFC2B0', city: '#BFE3F7', mountain: '#FFF0A8', jungle: '#FFD1E3'};
 const INK = 'stroke="#4A1B0C" stroke-width="5" stroke-linejoin="round"';
@@ -463,29 +428,26 @@ const cookie = (n, place) => `<g transform="translate(0 -4) scale(.7)"><path d="
   <path class="icing" d="M${icingEdge}Z" fill="${ICING[place]}" stroke="#4A1B0C" stroke-width="3.5"/><text class="num" y="10" font-size="29">${n}</text></g>`;
 STOPS.forEach(([name, place], i) => {
   const [x, y] = pts[i], w = name.length * 7.6 + 16, tx = Math.max(w / 2 + 3, Math.min(W - 3 - w / 2, x));
-  art += `<g class="stop" data-i="${i}" tabindex="0" role="button" aria-label="${i + 1} ${name}"><circle cx="${x}" cy="${y}" r="30" fill="transparent"/><g transform="translate(${x} ${y})"><g class="cap">${cookie(i + 1, place)}</g></g>
+  art += `<g class="stop" data-i="${i}" tabindex="0" role="button" aria-label="${i + 1} ${name}"><circle cx="${x}" cy="${y}" r="30" fill="transparent"/><g transform="translate(${x} ${y})"><g class="dancer"><g class="cap">${cookie(i + 1, place)}</g></g></g>
     <rect class="tag" x="${tx - w / 2}" y="${y + 31}" width="${w}" height="22" rx="11" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="2"/>
-    <text class="name" x="${tx}" y="${y + 46}" font-size="13">${name}</text></g>`;
+    <text class="name" x="${tx}" y="${y + 46}" font-size="13">${name}</text><g class="stars" transform="translate(${tx} ${y + 65})">${starRow(i)}</g></g>`;
 });
 // Each host waits in the sea beside the start of their area, across from the stop.
 HOSTS.forEach(([i, key, english]) => {
   const name = tr(english);
   const [sx, y] = pts[i], [l, r] = land(y - 20), left = sx > W / 2;
-  const x = left ? Math.max(36, l - 30) : Math.min(W - 36, r + 30), w = name.length * 6.6 + 14;
-  const tx = Math.max(w / 2 + 2, Math.min(W - 2 - w / 2, x));
-  art += `<g class="host" data-i="${i}"><circle cx="${x}" cy="${y - 20}" r="33" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="3"/>${portrait(key, x, y - 20, .44)}
-    <rect x="${tx - w / 2}" y="${y + 14}" width="${w}" height="20" rx="10" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="2"/><text x="${tx}" y="${y + 28}" font-size="11.5">${name}</text></g>`;
+  const x = left ? Math.max(40 - SIDE, l - 24) : Math.min(W + SIDE - 40, r + 24), by = y + 22;
+  things.push({x, y: by, svg: boatHull(i), how: 'boat', n: i, i, face: FACE[key]});
+  art += `<g class="host" data-i="${i}" role="img" aria-label="${name}"><circle cx="${x}" cy="${by - 20}" r="30" fill="transparent"/></g>`;
 });
-// Open sea below the island (about a quarter of the screen), so the first stops sit higher, where the thumb is.
-const PAD = Math.round(clamp(innerHeight * .26 * (W + 2 * SIDE) / V, 130, 300));
-for (const el of [map, front]) el.setAttribute('viewBox', `${-SIDE} 0 ${W + 2 * SIDE} ${H + PAD}`);
+for (const el of [map, front, document.getElementById('ground')]) el.setAttribute('viewBox', `${-SIDE} 0 ${W + 2 * SIDE} ${H + PAD}`);
 // The sea: the Cookita logo's waves, smaller, in blue shades. Rows drift left and right in turn.
-const WAVES = ['#62BCE3', '#7FCDEA', '#ABE0F2', '#7FCDEA'];
+const WAVES = ['#66C4E8', '#84D3EE', '#AEE4F5', '#84D3EE'];
 const waves = [];
-for (let row = 0, y = 16; y < H + PAD; row++, y += 46) waves.push({y, col: WAVES[row % 4], dir: row % 2 ? -1 : 1, secs: 5 + row % 3 * 1.5});
+for (let row = 0, y = 16; y < H + PAD; row++, y += 46) waves.push({y, col: WAVES[row % 4], dir: row % 2 ? -1 : 1});
 // Mama, the player, in front of the clouds. settle() puts her on her stop.
 map.innerHTML = art + `<g id="fog"></g>`;
-front.innerHTML = `<g id="mama">${portrait('Mama', 0, -45, .55)}</g>`;
+front.innerHTML = `<g id="mama"><g>${portrait('Mama', 0, -45, .55)}</g></g>`;
 drawFog = cloudsFor;
 view = {yOf, W, H, SIDE, GAP, PAD, unlockStops, pts};
 function unlockStops(done) { // stations and hosts in closed areas are hidden, not only covered by the clouds
@@ -501,18 +463,19 @@ function cloudsFor(done) {
   const next = HOSTS.map(h => h[0]).find(i => i > done);
   const g = map.querySelector('#fog');
   unlockStops(done);
-  if (next === undefined) { g.innerHTML = ''; Moving.setClouds([]); return; }
+  if (next === undefined) { g.innerHTML = ''; Moving.setClouds([]); Moving.close(99, -1e9); return; }
   const edge = yOf(next) + GAP / 2;
+  Moving.close(next, edge - 60);
   g.innerHTML = `<rect x="${-SIDE}" y="0" width="${W + 2 * SIDE}" height="${edge - 60}" fill="#F1F6FB"/>`;
   Moving.setClouds(fogClouds(edge));
 }
 // A blanket: overlapping clouds in rows, every one bobbing up and down in its own random way.
-// The rows sit on one fixed grid, half a stop apart, so every area border falls exactly on a row. Opening an area
+// The rows sit on one fixed grid, a third of a stop apart, so every area border falls exactly on a row. Opening an area
 // only takes clouds away; the ones that stay are never redrawn, so nothing jumps.
 const SHADES = ['#FFFFFF', '#FFFFFF', '#F5F9FD', '#ECF3FA', '#E6EFF8']; // white, and whites with a little blue shadow
 function fogClouds(edge) {
-  const rows = [], lowest = yOf(0) + GAP / 2 - 34; // low enough to hide the name tag of the first closed stop
-  for (let k = 0, y = lowest; y > -60; k++, y = lowest - k * GAP / 2) {
+  const rows = [], lowest = yOf(0) + GAP / 2 - 58; // low enough to hide the name tag of the first closed stop
+  for (let k = 0, y = lowest; y > -60; k++, y = lowest - k * GAP / 3) {
     if (y > edge - 30) continue;
     // A fixed "random" number from 0 to 1 for this cloud, so it looks the same every time.
     const dice = (j, n) => { const v = Math.sin(j * 127.1 + k * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
@@ -539,7 +502,8 @@ const SHAPES = [
   [[6, -40, 32, 27, 1], ...PUFFS],
   [PUFFS[0], PUFFS[1], PUFFS[2], [16, -8, 30, 25, 1], [-16, -20, 42, 36, 1], [-4, 12, 40, 24, 0]],
 ];
-Moving.setMap({W, SIDE, height: H + PAD, waves, shapes: SHAPES});
+Moving.setMap({W, SIDE, height: H + PAD, waves, shapes: SHAPES, things});
+Moving.dancers([...map.querySelectorAll('.dancer')].map((el, n) => ({el, n, y: pts[n][1]})));
 }
 // How many dishes are finished, kept in the browser. For trying it out: ?done=4 sets it, ?done=0 starts over.
 // at = the stop Mama stands on: the last one played, or the one that was just opened.
@@ -548,25 +512,41 @@ try { const set = new URLSearchParams(location.search).get('done'); if (set !== 
 const LAST = STOPS.length - 1;
 at = Math.max(0, Math.min(at || 0, done, LAST)); // never on a locked stop, whatever is stored
 addEventListener('message', e => {
-  if (e.data !== 'cookita-done' || e.source !== document.getElementById('level')?.contentWindow) return;
-  const next = +stopEl.dataset.i + 1;
+  const level = document.getElementById('level');
+  if (!level || e.source !== level.contentWindow) return; // a second tap on the score finds no level any more
+  if (e.data?.cookita === 'leave') { close(); return; }
+  if (e.data?.cookita !== 'done') return;
+  const i = +stopEl.dataset.i, next = i + 1, stars = e.data.stars;
+  if (stars >= 1 && stars <= 3 && stars > (best[LEVELS[i]] || 0)) { // only a better result counts
+    best[LEVELS[i]] = stars; fresh = i;
+    try { localStorage.setItem('cookita-stars', JSON.stringify(best)); } catch {}
+  }
   if (next <= done) return; // played again: nothing new opens
   done = next;
   moveTo(Math.min(done, LAST)); // stored at once, so closing the game during the animation loses nothing
+  if (typeof Offline !== 'undefined') Offline.aheadOpen(); // the song of the dish that just opened
 });
+// Back on the map the new stars pop up one after the other.
+let fresh = -1;
+function showStars() {
+  if (fresh < 0) return;
+  const g = map.querySelector(`.stop[data-i="${fresh}"] .stars`);
+  g.innerHTML = starRow(fresh); g.classList.add('pop'); fresh = -1;
+}
 function moveTo(i) { at = i; try { localStorage.setItem('cookita-done', done); localStorage.setItem('cookita-at', at); } catch {} }
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = ms => new Promise(r => setTimeout(r, still.matches ? 0 : ms));
 const standAt = (x, y) => front.querySelector('#mama').setAttribute('transform', `translate(${x} ${y})`);
 function lock(open) { // stops up to index `open` can be played
   map.querySelectorAll('.stop').forEach(el => { const l = +el.dataset.i > open; el.classList.toggle('locked', l); el.setAttribute('aria-disabled', l); });
+  Moving.next = open <= LAST ? view.pts[open] : null;
 }
 const scrollToStop = (i, behavior) => scrollTo({top: view.yOf(i) / (view.H + view.PAD) * map.getBoundingClientRect().height - innerHeight / 2, behavior});
 // Draws path, locks and Mama as they are stored, and ends an animation that is still running.
 let run = 0;
 function settle() {
   run++;
-  map.querySelectorAll('.leg').forEach((el, i) => { el.setAttribute('visibility', i < done ? 'visible' : 'hidden'); el.setAttribute('stroke-dasharray', '11 9'); });
+  document.querySelectorAll('.leg').forEach((el, i) => { el.setAttribute('visibility', i < done ? 'visible' : 'hidden'); el.setAttribute('stroke-dasharray', '11 9'); });
   lock(done);
   standAt(...view.pts[at]);
 }
@@ -575,7 +555,7 @@ let celebrated = done;
 async function advance() {
   if (celebrated === done) return;
   celebrated = done;
-  const me = ++run, leg = map.querySelectorAll('.leg')[done - 1];
+  const me = ++run, leg = document.querySelectorAll('.leg')[done - 1];
   const cloudy = reveal();
   if (!leg) return; // that was the last dish
   scrollToStop(done, still.matches ? 'auto' : 'smooth');
@@ -622,15 +602,16 @@ function reveal() {
   const {yOf, GAP, unlockStops} = view;
   const next = HOSTS.map(h => h[0]).find(i => i > done), edge = next === undefined ? -100 : yOf(next) + GAP / 2;
   map.querySelector('#fog > rect')?.setAttribute('height', Math.max(0, edge - 60));
+  Moving.close(next ?? 99, edge - 60);
   Moving.part(edge - 30);
   shown = done;
   unlockStops(done);
   return true;
 }
 
-// Tapping a stop opens its scene out of the circle: the landscape behind, Mama left, the area's host right.
+// Tapping a stop opens its scene behind eight strips (strips.js): the landscape behind, Mama left, the area's host right.
 const scene = document.getElementById('scene');
-let from = '0px 0px', stopEl = null, closing = 0;
+let stopEl = null;
 // No name tags in the scene. The names are only read out by screen readers.
 const person = (key, name, side) => `<div class="person" style="${side}:max(3%, (100% - 100vw) / 2 + 3%);--tilt:${side === 'left' ? -25 : 25}deg">
   <svg viewBox="0 0 130 150" role="img" aria-label="${name}">${portrait(key, 65, 75, 1)}</svg></div>`;
@@ -639,33 +620,84 @@ function show(n) { // the Cookita place picture of this stop, moving, and it hop
   const cv = scene.querySelector('canvas'), ctx = cv.getContext('2d'), place = Backgrounds.make(n);
   cv.setAttribute('aria-label', place.name + ': ' + place.place);
   cv.onpointerdown = e => { const r = cv.getBoundingClientRect(); place.poke((e.clientX - r.left) / r.width * 360, (e.clientY - r.top) / r.height * 540); };
-  let last = 0;
-  const paint = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; ctx.setTransform(2, 0, 0, 2, 0, 0); place.draw(ctx, dt); running = requestAnimationFrame(paint); };
+  let last = 0, k = 2;
+  const pace = makePace('scene', [2, 1.4, 1], s => { k = s; cv.width = 360 * k; cv.height = 540 * k; });
+  const paint = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); if (last) pace(t - last); last = t; ctx.setTransform(k, 0, 0, k, 0, 0); place.draw(ctx, dt); running = requestAnimationFrame(paint); };
   cancelAnimationFrame(running);
-  ctx.setTransform(2, 0, 0, 2, 0, 0); place.draw(ctx, 0);
+  ctx.setTransform(k, 0, 0, k, 0, 0); place.draw(ctx, 0);
   // Fill the room above and beside the picture with the colour of its sky.
   scene.style.background = `rgb(${ctx.getImageData(2, 2, 1, 1).data.slice(0, 3).join(',')})`;
   running = requestAnimationFrame(paint);
 }
 // Stops whose play button starts a level (stop index: dish id on the board). The level needs the page served over http.
-// In the order of STOPS.
-const LEVELS = ['P21','P15','P3','P2','P5','P1','P11','P4','P18','P14','P16','P9','P17','P19','P12','P10','P20'];
-// Map song on the map, menu song in a stop's scene, silence in a level (it plays the dish's own song).
+// In the order of STOPS: LEVELS, above.
+// Map song on the map, the dish's own song in its kitchen, silence in a level (it plays the dish's own song).
 // The leaving song drops away fast, then the next one fades in slowly. Browsers only let music start after a first tap or key.
-const FILES = {map: 'M9', bossa: 'M54', cuban: 'M45', town: 'M7'};
+const FILES = {map: 'M9', bossa: 'M54', dish: 'M52'}; // dish: changes with the kitchen, see dishSong
+// Song of each stop: file, name, style, where the kitchen starts it: where the full band comes in (songs/kitchen.py). The game itself plays from the start.
+const TUNES = [
+  ["M52", "Tiki Bar Mixer", "Steel drums", 63.73],
+  ["M12", "You da Bossa", "Bossa nova", 56.45],
+  ["M34", "Arroz Con Pollo", "Salsa", 86.73],
+  ["M47", "No Frills Salsa", "Salsa", 66.79],
+  ["M55", "Bossa Antigua", "Bossa nova", 42.2],
+  ["M42", "No Frills Cumbia", "Cumbia", 15.64],
+  ["M48", "Rhastafarian", "Reggae", 44.22],
+  ["M23", "Latin Life", "Latin", 23.4],
+  ["M21", "Brazilian Sunsets", "Brazilian jazz", 17.7],
+  ["M40", "Montego", "Reggae", 43.33],
+  ["M11", "Vibrant Life", "Bossa nova", 19.18],
+  ["M58", "Verano Sensual", "Latin", 18.59],
+  ["M18", "Life is Great", "Bossa nova", 29.42],
+  ["M39", "Maccary Bay", "Reggae", 25.83],
+  ["M38", "Beachfront Celebration", "Steel drums", 40.27],
+  ["M27", "Summer Calypstep", "Calypso", 10.57],
+  ["M50", "Be Jammin'", "Reggae", 13.25]
+];
 const SONGS = Object.fromEntries(Object.keys(FILES).map(k => [k, new Audio()]));
 // Over http each song is fetched whole: four streaming audio tags held connections open and one song never loaded.
 for (const [k, id] of Object.entries(FILES)) {
   const url = `../board/audio/${id}.mp3`;
-  if (location.protocol !== 'file:') fetch(url).then(r => r.blob()).then(b => { SONGS[k].src = URL.createObjectURL(b); });
-  else SONGS[k].src = url;
+  if (k !== 'dish' && location.protocol === 'file:') SONGS[k].src = url;
 }
-// Henrik's picks: Latin Dish Pigs where the picture has buildings (city stops and Mofongo's old town), BossaBossa and Cuban Sandwich take turns elsewhere.
-const inTown = i => STOPS[i][1] === 'city' || STOPS[i][0] === 'Mofongo';
-const menuSong = i => inTown(i) ? 'town' : STOPS.slice(0, i).filter((_, k) => !inTown(k)).length % 2 ? 'cuban' : 'bossa';
-SONGS.town.addEventListener('loadedmetadata', () => { SONGS.town.currentTime = 7.66; }, {once: true}); // past its quiet intro
-const OUT = 300, IN = 1200, LOUD = .6, level = {map: 0, bossa: 0, cuban: 0, town: 0}, gain = {};
+// The song of the first screen comes first and alone, so it is there as early as possible; then the others. songPart: how much of it is here, 0 to 1.
+let songPart = 0;
+async function getSong(k, part) {
+  const r = await fetch(`../board/audio/${FILES[k]}.mp3`);
+  if (!r.ok) throw new Error(r.status);
+  const all = +r.headers.get('content-length'), bits = []; let have = 0;
+  if (r.body?.getReader) for (const reader = r.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; bits.push(value); have += value.length; if (all) part?.(Math.min(1, have / all)); }
+  else bits.push(await r.arrayBuffer());
+  SONGS[k].src = URL.createObjectURL(new Blob(bits, { type: 'audio/mpeg' }));
+}
+const firstSong = SKIP_MENU ? 'map' : 'bossa';
+// The loading screen also waits for the files of a level, so the first dish opens at once. sfx.js, the sounds, is nearly all of their weight.
+const SOUNDS = 2339991; // bytes of board/sfx.js, only for the percentage
+const part = { song: 0, level: 0 }, count = (k, v) => { part[k] = Math.min(1, v); songPart = part.song * .5 + part.level * .5; };
+async function levelFiles() {
+  const files = ['play.html', 'toys.js', 'cast.js', 'countsounds.js', 'level.js', 'level.css'].map(f => fetch('../board/' + f).then(r => r.arrayBuffer()));
+  const reader = (await fetch('../board/sfx.js')).body?.getReader(); let have = 0;
+  if (reader) for (;;) { const { done, value } = await reader.read(); if (done) break; count('level', (have += value.length) / SOUNDS); }
+  await Promise.all(files); count('level', 1);
+}
+const levelReady = SKIP_MENU || location.protocol === 'file:' ? Promise.resolve() : levelFiles().catch(() => {}); // without them the level loads them itself, as before
+const songReady = location.protocol === 'file:' ? Promise.resolve() : getSong(firstSong, p => count('song', p)).then(() => levelReady, async e => { await levelReady; throw e; });
+songReady.catch(() => {}).then(async () => { if (location.protocol !== 'file:') for (const k of ['map', 'bossa']) if (k !== firstSong) await getSong(k).catch(() => {}); });
+let tune = null; // the song that is loaded, or loading, for the kitchen
+function dishSong(i) {
+  const [id, , , from] = TUNES[i], a = SONGS.dish;
+  music('dish');
+  if (tune === id) { if (!level.dish && a.readyState) a.currentTime = from; return; } // opened again: from the good spot again
+  tune = id; a.pause(); setLevel('dish', 0); FILES.dish = id;
+  if (a.src) { URL.revokeObjectURL(a.src); a.removeAttribute('src'); a.load(); }
+  const use = src => { if (tune !== id) return; a.addEventListener('loadedmetadata', () => { a.currentTime = from; }, {once: true}); a.src = src; }; // another kitchen was opened meanwhile: this song is dropped
+  const url = `../board/audio/${id}.mp3`;
+  if (location.protocol === 'file:') use(url);
+  else fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => use(URL.createObjectURL(b))).catch(() => { if (tune === id) tune = null; }); // the next opening tries again
+}
+const OUT = 300, IN = 1200, LOUD = .6, level = {map: 0, bossa: 0, dish: 0}, gain = {};
 for (const a of Object.values(SONGS)) { a.loop = true; a.volume = 0; }
+Moving.song = SONGS.map; // the map dances to it
 let wanted = SKIP_MENU ? 'map' : 'bossa', heard = false; // the main menu plays BossaBossa
 // Loudness from the menu's Options, 0 to 1. Levels use the same two nodes (audioContext.cookita, see out() in board/toys.js).
 const volume = {music: 1, fx: 1};
@@ -679,13 +711,17 @@ function setVolume(k, v) {
 var audioContext; // var: the level page reads it as parent.audioContext
 const setLevel = (key, v) => { level[key] = v; const g = LOUDNESS.songs[FILES[key]] / LOUD; // every song equally loud (board/levels.js)
   if (gain[key]) gain[key].gain.value = v * g; else SONGS[key].volume = Math.min(1, v * g * volume.music); };
-function music(name = wanted) { wanted = name; }
+function music(name = wanted) { wanted = name; nowPlaying(); }
+// Names the map song for a few seconds when it starts. In a kitchen the name stands on the card.
+const nowTag = document.createElement('div'); nowTag.id = 'now'; document.body.append(nowTag);
+let nowEnd = 0;
+function nowPlaying() { clearTimeout(nowEnd); const on = heard && wanted === 'map'; if (on) nowTag.textContent = '♪ Verão · Reggae'; nowTag.classList.toggle('on', on); if (on) nowEnd = setTimeout(() => nowTag.classList.remove('on'), 6000); }
 setInterval(() => {
   if (!heard || document.hidden) return;
   for (const [key, a] of Object.entries(SONGS)) {
     // The wanted song waits until the others are silent.
     const clear = Object.keys(SONGS).every(k => k === wanted || !level[k]);
-    const goal = key === wanted && clear ? LOUD : 0, step = LOUD * 40 / (goal > level[key] ? IN : OUT);
+    const goal = key === wanted && clear && (key !== 'dish' || a.readyState > 1) ? LOUD : 0, step = LOUD * 40 / (goal > level[key] ? key === 'dish' ? 150 : IN : OUT);
     if (goal && a.paused) a.play().catch(() => {});
     if (level[key] !== goal) setLevel(key, goal > level[key] ? Math.min(goal, level[key] + step) : Math.max(goal, level[key] - step));
     else if (!goal && !a.paused) a.pause();
@@ -693,7 +729,7 @@ setInterval(() => {
 }, 40);
 function unlockMusic() {
   if (heard) return;
-  heard = true;
+  heard = true; nowPlaying();
   // iPhones ignore an audio element's volume, so over http the songs run through gain nodes.
   if (location.protocol !== 'file:') {
     const ac = audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -709,53 +745,62 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) for (
 const edge = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 function open(e) {
   const g = e.target.closest('.stop');
-  if (!g) return;
+  if (!g || Strips.busy) return;
   if (g.classList.contains('locked')) return refuse(g);
   hint.textContent = '';
-  Moving.run(false); // the scene and the level cover the map
+  if (typeof Offline !== 'undefined') Offline.ahead(+g.dataset.i); // a very early tap: offline.js may not be here yet
   const i = +g.dataset.i, [name, place, level] = STOPS[i], host = HOSTS.filter(h => h[0] <= i).pop();
-  const r = g.querySelector('circle').getBoundingClientRect();
-  clearTimeout(closing); // a close still running must not hide the scene that opens now
-  from = `${r.x + r.width / 2}px ${r.y + r.height / 2}px`; stopEl = g;
-  scene.innerHTML = `<div class="stage"><canvas width="720" height="1080" role="img"></canvas>` + person('Mama', tr('You'), 'left') + person(host[1], tr(host[2]), 'right') + `</div><button id="back" aria-label="${tr('Back to the map')}">✕</button><h1 id="dish">${i + 1}. ${name}<small>${tr(level)} · ${tr(place)}</small></h1><button id="play" aria-label="${tr('Play')} ${name}"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 10L54 32L18 54Z" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="5" stroke-linejoin="round"/></svg></button>`;
+  stopEl = g; dishSong(i);
+  Strips.run(() => {
+  Moving.run(false); // the scene and the level cover the map
+  scene.innerHTML = `<div class="stage"><canvas width="720" height="1080" role="img"></canvas>` + person('Mama', tr('You'), 'left') + person(host[1], tr(host[2]), 'right') + `</div><button id="back" aria-label="${tr('Back to the map')}">✕</button><h1 id="dish">${i + 1}. ${name}<small><span data-t="${level}">${tr(level)}</span> · <span data-t="${place}">${tr(place)}</span></small><small class="tune">♪ ${TUNES[i][1]} · <span data-t="${TUNES[i][2]}">${tr(TUNES[i][2])}</span></small>${starSign(i)}</h1><button id="play" aria-label="${tr('Play')} ${name}"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 10L54 32L18 54Z" fill="#FFF3D6" stroke="#4A1B0C" stroke-width="5" stroke-linejoin="round"/></svg></button>`;
   show(i + 1);
-  music(menuSong(i));
   document.getElementById('play').onclick = () => {
-    if (document.getElementById('level')) return;
+    if (document.getElementById('level') || Strips.busy) return;
     moveTo(i); settle(); // she stands where you played last
-    cancelAnimationFrame(running);
-    scene.classList.add('playing');
     music(null);
     audioContext?.resume();
+    Strips.run(() => {
+    cancelAnimationFrame(running);
+    scene.classList.add('playing');
     scene.insertAdjacentHTML('beforeend', `<iframe id="level" title="${name}" allow="autoplay" src="../board/play.html?g=${LEVELS[i]}&lang=${tr.lang}&top=${edge('--top')}&low=${edge('--low')}"></iframe>`);
+    return new Promise(r => { document.getElementById('level').onload = r; }); // uncover only once the game is drawn
+    });
   };
-  scene.style.clipPath = `circle(${r.width / 2}px at ${from})`;
   scene.hidden = false;
-  scene.getBoundingClientRect(); // apply the small circle before growing it
-  scene.style.clipPath = `circle(150% at ${from})`;
   document.getElementById('back').onclick = close;
   document.getElementById('back').focus({preventScroll: true});
+  });
+}
+function kitchenStars(i) { // after a level: the best stars so far, under the name of the dish
+  const h = document.getElementById('dish');
+  h.querySelector('.won')?.remove(); h.insertAdjacentHTML('beforeend', starSign(i)); h.classList.add('pop');
 }
 function close() {
-  const level = document.getElementById('level');
-  if (level) { level.contentWindow.Toys?.stop(); level.remove(); scene.classList.remove('playing'); music(menuSong(+stopEl.dataset.i)); show(+stopEl.dataset.i + 1); return; }
+  if (Strips.busy) return; // a double tap closes one thing
+  const level = document.getElementById('level'), i = +stopEl.dataset.i;
+  if (level) {
+    dishSong(i);
+    Strips.run(() => { level.contentWindow?.Toys?.stop(); level.remove(); scene.classList.remove('playing'); show(i + 1); kitchenStars(i); });
+    return;
+  }
   music('map');
-  setTimeout(advance, 600);
-  scene.style.clipPath = `circle(0px at ${from})`;
-  closing = setTimeout(() => { scene.hidden = true; Moving.run(true); cancelAnimationFrame(running); stopEl.focus({preventScroll: true}); }, 560);
+  Strips.run(() => { scene.hidden = true; cancelAnimationFrame(running); Moving.run(true); stopEl.focus({preventScroll: true}); setTimeout(showStars, 700); setTimeout(advance, 600); });
 }
-addEventListener('keydown', e => { if (e.key === 'Escape' && !scene.hidden) close(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !scene.hidden && document.getElementById('shade').hidden) close(); });
 map.addEventListener('click', open);
 map.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); open(e); } });
 draw(9); // beach width 20, picked by Henrik
 drawFog(shown = done);
 settle();
 let lastWidth = innerWidth;
-function redraw() { draw(9); drawFog(shown = done); settle(); Moving.draw(); }
+function redraw() { draw(9); drawFog(shown = done); settle(); Moving.draw(); if (stopEl) stopEl = map.querySelector(`.stop[data-i="${stopEl.dataset.i}"]`); }
 addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; redraw(); } });
 scrollToStop(at, 'auto');
 </script>
+<script src="offline.js"></script>
 <script src="credits.js"></script>
 <script src="clicks.js"></script>
 <script src="menu.js"></script>
+<script src="feedback.js"></script>
 </html>

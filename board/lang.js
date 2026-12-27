@@ -1,15 +1,15 @@
-// The game in three languages. Every text passes through tr(); its key is the English text, numbers in it are written as #.
+// The game in four languages. Every text passes through tr(); its key is the English text, numbers in it are written as #.
 // WORDS comes from words.js. A text without a translation stays English and is noted in tr.missing, so play-tests find it.
 (() => {
-  const ALL = ['en', 'es', 'de'], cache = new Map(), done = new Set();
+  const ALL = ['en', 'es', 'de', 'hu'], cache = new Map(), done = new Set();
   let now = '';
   now = new URLSearchParams(location.search).get('lang') || ''; // the map tells the level its language
   try { now = now || localStorage.getItem('cookita-lang') || ''; } catch {}
   if (!ALL.includes(now)) now = (navigator.languages || [navigator.language || 'en']).map(l => l.slice(0, 2)).find(l => ALL.includes(l)) || 'en'; // first visit: the language of the phone
   const look = s => {
-    const w = window.WORDS || {}, col = now === 'es' ? 0 : 1;
+    const w = window.WORDS || {}, col = ALL.indexOf(now) - 1; // WORDS has the languages in this order, without English
     if (w[s]) return w[s][col];
-    const nums = [], key = s.replace(/\d+(?:\.\d+)?/g, n => { nums.push(now === 'de' || now === 'es' ? n.replace('.', ',') : n); return '#'; });
+    const nums = [], key = s.replace(/\d+(?:\.\d+)?/g, n => { nums.push(now !== 'en' ? n.replace('.', ',') : n); return '#'; });
     if (nums.length && w[key]) { let i = 0; return w[key][col].replace(/#/g, () => nums[i++]); }
     if (s.startsWith('Next: ')) return look('Next: ') + tr(s.slice(6));
     return null;

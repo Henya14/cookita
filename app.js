@@ -12,6 +12,6 @@
     cap.nativePromise('Haptics', 'impact', { style: ms <= 8 ? 'LIGHT' : ms <= 20 ? 'MEDIUM' : 'HEAVY' }).catch(() => {});
   };
   // After a phone call or the home screen the sound is asleep: wake it.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && window.audioContext) audioContext.resume().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && window.audioContext && !window.cookitaPaused) audioContext.resume().catch(() => {}); });
   addEventListener('contextmenu', e => e.preventDefault());
 }
