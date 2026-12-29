@@ -52,6 +52,25 @@ async function file(request) {
 }
 
 // A song that is loading is loaded once, however many ask for it: the level, the scene before it and "save all songs".
+// A download that hangs (Wi-Fi to mobile) may never fail by itself, and everyone asking for the song later joined it. 20 seconds without a single byte end it, so the next try is a new one.
+const LULL = 20000;
+async function steady(url) {
+  const stop = new AbortController(); let timer;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), LULL); };
+  alive();
+  try {
+    const r = await fetch(url, { signal: stop.signal });
+    if (r.status !== 200 || !r.body) { clearTimeout(timer); return r; }
+    const reader = r.body.getReader();
+    return new Response(new ReadableStream({
+      async start(c) {
+        try { for (;;) { alive(); const { done, value } = await reader.read(); if (done) break; c.enqueue(value); } c.close(); }
+        catch (e) { c.error(e); }
+        clearTimeout(timer);
+      },
+    }), { status: 200, headers: r.headers });
+  } catch (e) { clearTimeout(timer); throw e; }
+}
 const loading = new Map(), checked = new Set();
 async function song(url) {
   // The run is noted before anything is awaited. Looking in the store first left a gap: a song stored in just that moment was loaded a second time.
@@ -59,7 +78,7 @@ async function song(url) {
     const run = (async () => {
       const c = await caches.open(MUSIC), hit = await c.match(url);
       if (hit) return { answer: hit, stored: Promise.resolve() };
-      const answer = await fetch(url);
+      const answer = await steady(url);
       if (answer.status !== 200) return { answer, stored: Promise.reject(new Error('network')) };
       return { answer, stored: c.put(url, answer.clone()) }; // a download that breaks off stores nothing
     })();

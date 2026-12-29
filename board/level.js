@@ -10,10 +10,18 @@ function playLevel(d, {canvas, count, sound, audio, done, leave}) {
     count.innerHTML = ''; count.hidden = false;
     const slow = setTimeout(() => { if (alive) count.innerHTML = `<i>${window.tr ? tr('Loading the song…') : 'Loading the song…'}</i>`; }, 900);
     // Count only once the song is loaded and the strips have left the screen (map/strips.js).
-    await Promise.all([Toys.hold(sound), wait(900)]);
-    clearTimeout(slow);
+    // A download can also hang without ever failing. After 15 seconds a tap starts the dish without music; the song joins in when it arrives.
+    let tapped = false; const say = t => { count.innerHTML = `<i>${window.tr ? tr(t) : t}</i>`; };
+    const tap = new Promise(r => { count.onclick = () => { if (count.dataset.tap) { tapped = true; r(); } }; });
+    const offer = () => { if (alive) { count.dataset.tap = '1'; say('Slow connection. Tap to start without music.'); } };
+    const late = setTimeout(offer, 15000);
+    await Promise.all([Promise.race([Toys.hold(sound), tap]), wait(900)]);
+    clearTimeout(slow); clearTimeout(late);
     if (!alive) return;
-    if (!Toys.ready()) { // no connection, and the song was never saved: say so instead of starting without music
+    if (!Toys.ready() && !tapped && navigator.onLine) { offer(); await tap; } // the download broke off
+    delete count.dataset.tap;
+    if (!alive) return;
+    if (!Toys.ready() && !tapped) { // no connection, and the song was never saved: say so instead of starting without music
       count.innerHTML = `<i>${window.tr ? tr('This song is not saved yet. Go online once to load it.') : 'This song is not saved yet. Go online once to load it.'}</i>`;
       return;
     }
