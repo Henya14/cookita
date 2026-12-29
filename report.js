@@ -1,4 +1,4 @@
-// Tells the server when something breaks, so a hang does not have to be guessed (privacy.html says what is sent).
+// Tells the server when something breaks, so a hang does not have to be guessed, and that the game was opened (privacy.html says what is sent).
 // Anonymous on purpose: nothing is stored on the phone, there is no id, and the server only counts "this happened here". Keep it that way:
 // an id, a stored mark or free text would need the player's yes first.
 // Loaded by the map and by the level; the level passes everything to the map, so there is one watcher. The same file is also the watcher's worker.
@@ -14,7 +14,7 @@ if (typeof document === 'undefined') { // the worker: it still runs when the pag
 }
 if (parent !== window) try { if (parent.problem) { window.problem = (kind, about) => parent.problem(kind, about); parent.problem.listen(window); return; } } catch {}
 
-const url = () => location.hostname === 'henya14.github.io' ? 'https://energiewende-feedback.henrikeloe.workers.dev/problems' : window.PROBLEM_URL; // tests at home send nothing, unless they name a server
+const url = path => location.hostname === 'henya14.github.io' ? 'https://energiewende-feedback.henrikeloe.workers.dev/' + path : window.REPORT_URL && window.REPORT_URL + path; // tests at home send nothing, unless they name a server
 const game = () => { const f = document.getElementById('level'); return f ? f.contentWindow : window.Toys ? window : null; };
 const level = () => { try { const w = game(); return w && w.Toys && w.document.getElementById('count') ? w : null; } catch { return null; } };
 const place = () => {
@@ -33,8 +33,8 @@ const told = new Set(); // each problem once per visit and place, so an error in
 window.problem = (kind, about) => {
   try {
     const r = report(kind, words(about)), key = r.kind + r.place + r.detail;
-    if (!url() || told.has(key) || told.size >= 20) return;
-    told.add(key); post(url(), r);
+    if (!url('problems') || told.has(key) || told.size >= 20) return;
+    told.add(key); post(url('problems'), r);
   } catch {} // telling about a problem must never be one
 };
 
@@ -45,12 +45,17 @@ const listen = w => {
 };
 problem.listen = listen; listen(window);
 
+// One visit each time the game is opened. The server adds 1 to today's count for the country it sees; nothing about the phone goes along.
+const visit = () => { if (document.hidden || !url('visits')) return; document.removeEventListener('visibilitychange', visit); post(url('visits'), { source: 'cookita' }); };
+document.addEventListener('visibilitychange', visit); // a page opened in the background counts once somebody looks
+visit();
+
 let worker = null;
 try { worker = new Worker(new URL('report.js', document.currentScript.src)); } catch {}
 let before = '', same = 0;
 const look = () => {
   const w = level();
-  if (worker) worker.postMessage(document.hidden || !url() ? null : { url: url(), report: report('frozen', '') });
+  if (worker) worker.postMessage(document.hidden || !url('problems') ? null : { url: url('problems'), report: report('frozen', '') });
   // The pictures go on, but the game does not: the cooking's clock stands still, or the loading sign never leaves.
   if (!w || document.hidden || w.Toys.paused) { same = 0; return; }
   const s = w.Toys.state(), sign = w.document.getElementById('count'), waits = !sign.hidden;
