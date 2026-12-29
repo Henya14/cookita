@@ -321,6 +321,7 @@ window.WORDS = {
 'Settings': ['Ajustes', 'Einstellungen', 'Beállítások'], 'Continue': ['Continuar', 'Weiter', 'Folytatás'], 'Main menu': ['Menú principal', 'Hauptmenü', 'Főmenü'], 'The game is paused.': ['El juego está en pausa.', 'Das Spiel ist angehalten.', 'A játék szünetel.'],
 'Steel drums': ['Tambores de acero', 'Steeldrums', 'Acéldob'], 'Brazilian jazz': ['Jazz brasileño', 'Brasilianischer Jazz', 'Brazil dzsessz'], 'Latin': ['Latina', 'Latin', 'Latin'], 'Pause': ['Pausa', 'Pause', 'Szünet'],
 'Feedback': ['Comentarios', 'Feedback', 'Visszajelzés'], 'Problem': ['Problema', 'Problem', 'Hiba'], 'Idea': ['Idea', 'Idee', 'Ötlet'], 'Too easy or hard': ['Muy fácil o difícil', 'Zu leicht oder schwer', 'Túl könnyű vagy nehéz'],
+'Privacy': ['Privacidad', 'Datenschutz', 'Adatvédelem'],
 'What should we know?': ['¿Qué deberíamos saber?', 'Was sollen wir wissen?', 'Mit érdemes tudnunk?'], 'Send': ['Enviar', 'Senden', 'Küldés'], 'Sending…': ['Enviando…', 'Wird gesendet…', 'Küldés…'],
 'We get your text, the dish and the language. Please write nothing private.': ['Recibimos tu texto, el plato y el idioma. No escribas nada privado.', 'Wir bekommen deinen Text, das Gericht und die Sprache. Bitte nichts Privates schreiben.', 'A szövegedet, az ételt és a nyelvet kapjuk meg. Kérjük, ne írj semmi személyeset.'],
 'Thank you! Your message has arrived.': ['¡Gracias! Tu mensaje llegó.', 'Danke! Deine Nachricht ist angekommen.', 'Köszönjük! Megkaptuk az üzeneted.'],

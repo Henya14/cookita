@@ -79,12 +79,14 @@
     <label><span data-t>Music</span> <output></output><input id="vol-music" type="range" min="0" max="100" step="5"></label>
     <label><span data-t>Sound effects</span> <output></output><input id="vol-fx" type="range" min="0" max="100" step="5"></label>
     <button id="to-feedback" data-t>Feedback</button>
-    <div id="offline" hidden><button></button><p role="status"></p></div></section>
+    <div id="offline" hidden><button></button><p role="status"></p></div>
+    <a class="privacy" href="../privacy.html" target="_blank" data-t>Privacy</a></section>
   <section id="feedback" class="sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-h" hidden><h2 id="feedback-h" data-t>Feedback</h2><button class="shut" aria-label="Close">✕</button>
     <div class="kinds" role="group" aria-labelledby="feedback-h"><button data-k="bug" data-t>Problem</button><button data-k="idea" data-t>Idea</button><button data-k="balance" data-t>Too easy or hard</button></div>
-    <textarea maxlength="2000"></textarea><p data-t>We get your text, the dish and the language. Please write nothing private.</p>
+    <textarea maxlength="2000"></textarea><p data-t>We get your text, the dish and the language. Please write nothing private.</p><a class="privacy" href="../privacy.html" target="_blank" data-t>Privacy</a>
     <button class="send" data-t>Send</button><p role="status"></p></section></div>
 <div id="black"><div class="wait" hidden><svg viewBox="0 0 130 150" aria-hidden="true"></svg><b role="status"></b></div></div>
+<script src="../report.js"></script>
 <script src="../board/lang.js"></script>
 <script src="../board/words.js"></script>
 <script src="../board/levels.js"></script>

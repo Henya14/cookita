@@ -13,12 +13,12 @@ function playLevel(d, {canvas, count, sound, audio, done, leave}) {
     // A download can also hang without ever failing. After 15 seconds a tap starts the dish without music; the song joins in when it arrives.
     let tapped = false; const say = t => { count.innerHTML = `<i>${window.tr ? tr(t) : t}</i>`; };
     const tap = new Promise(r => { count.onclick = () => { if (count.dataset.tap) { tapped = true; r(); } }; });
-    const offer = () => { if (alive) { count.dataset.tap = '1'; say('Slow connection. Tap to start without music.'); } };
-    const late = setTimeout(offer, 15000);
+    const offer = why => { if (alive) { window.problem?.(why); count.dataset.tap = '1'; say('Slow connection. Tap to start without music.'); } };
+    const late = setTimeout(offer, 15000, 'song-slow');
     await Promise.all([Promise.race([Toys.hold(sound), tap]), wait(900)]);
     clearTimeout(slow); clearTimeout(late);
     if (!alive) return;
-    if (!Toys.ready() && !tapped && navigator.onLine) { offer(); await tap; } // the download broke off
+    if (!Toys.ready() && !tapped && navigator.onLine) { offer('song-failed'); await tap; } // the download broke off
     delete count.dataset.tap;
     if (!alive) return;
     if (!Toys.ready() && !tapped) { // no connection, and the song was never saved: say so instead of starting without music

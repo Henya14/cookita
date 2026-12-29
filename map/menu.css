@@ -43,6 +43,7 @@ html.menu { overflow: hidden; } html.menu #world { display: none; }
 
 /* In a level the menu button is a pause button. */
 #gear .pause, #scene.playing ~ #gear .lines { display: none; } #scene.playing ~ #gear .pause { display: block; }
+.privacy { display: block; min-height: 24px; margin: 0; padding: 12px 0 0; text-align: center; font-size: 15px; font-weight: 800; color: #4A1B0C; } #feedback .privacy { padding: 0 0 12px; }
 /* Feedback: a button on the main menu and in the settings, and its sheet. */
 #say-it { position: absolute; top: calc(14px + var(--top)); left: 12px; height: 48px; padding: 0 16px; border: 4px solid #4A1B0C; border-radius: 99px; background: #FFF3D6; color: #4A1B0C; font: 800 17px Nunito, system-ui, sans-serif; cursor: pointer; transition: opacity .3s; } #menu.leaving #say-it { opacity: 0; pointer-events: none; }
 #to-feedback, #feedback .send { display: block; width: 100%; min-height: 52px; margin: 0 0 12px; padding: 4px 12px; border: 4px solid #4A1B0C; border-radius: 99px; background: #FFF9E8; color: #4A1B0C; font: 800 17px Nunito, system-ui, sans-serif; cursor: pointer; }

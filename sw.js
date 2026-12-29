@@ -1,7 +1,7 @@
 // Offline play. Two stores: the game's files, always one complete set, and the songs, each saved once it has loaded completely.
 // Online the game's files come from the network, so a new version shows at once; the saved set is only for when there is no connection.
 const SHELL = 'cookita-shell-', MUSIC = 'cookita-music', WHOLE = 'whole-set', ROOT = self.registration.scope;
-const PAGES = ['index.html', 'map/index.html', 'board/play.html'];
+const PAGES = ['index.html', 'map/index.html', 'board/play.html', 'privacy.html'];
 const isSong = url => /\/board\/audio\/[^/]+\.mp3$/.test(url);
 const clean = url => { const u = new URL(url); u.search = u.hash = ''; return u.href === ROOT ? ROOT + 'index.html' : u.href; };
 
